@@ -87,9 +87,9 @@ export default function CompaniesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-2">
         <h2 className="text-xl font-bold">企業別応募状況</h2>
-        <Link to="/" className="btn btn-secondary">
+        <Link to="/" className="btn btn-secondary shrink-0 whitespace-nowrap">
           ← ダッシュボードに戻る
         </Link>
       </div>
@@ -98,16 +98,18 @@ export default function CompaniesPage() {
       <div className="card">
         <div className="card-body">
           <label className="form-label">ステータスでフィルター</label>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as SelectionStatus | '')}
-            className="form-select max-w-xs"
-          >
-            <option value="">すべてのステータス</option>
-            {(['検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'] as SelectionStatus[]).map(status => (
-              <option key={status} value={status}>{status}</option>
-            ))}
-          </select>
+          <div className="max-w-xs">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as SelectionStatus | '')}
+              className="form-select"
+            >
+              <option value="">すべてのステータス</option>
+              {(['検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'] as SelectionStatus[]).map(status => (
+                <option key={status} value={status}>{status}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 

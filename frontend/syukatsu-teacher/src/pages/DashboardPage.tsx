@@ -132,9 +132,9 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-xl font-bold">進捗ダッシュボード</h2>
-        <div className="flex gap-2">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <h2 className="text-xl font-bold shrink-0">進捗ダッシュボード</h2>
+        <div className="toolbar">
           <input
             type="text"
             placeholder="学生名を検索..."
@@ -152,10 +152,10 @@ export default function DashboardPage() {
               <option key={status} value={status}>{status}</option>
             ))}
           </select>
-          <button onClick={fetchData} className="btn btn-primary">
+          <button onClick={fetchData} className="btn btn-primary shrink-0 whitespace-nowrap">
             検索
           </button>
-          <button onClick={handleDownloadCSV} className="btn btn-secondary">
+          <button onClick={handleDownloadCSV} className="btn btn-secondary shrink-0 whitespace-nowrap">
             📥 CSVエクスポート
           </button>
         </div>
@@ -257,7 +257,7 @@ export default function DashboardPage() {
             {/* 円グラフ（タブ切り替え） */}
             <div>
               <h4 className="font-semibold mb-2">円グラフ</h4>
-              <div className="flex gap-2 mb-4">
+              <div className="flex flex-wrap gap-2 mb-4">
                 <button
                   onClick={() => setPieTab('status')}
                   className={pieTab === 'status' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
