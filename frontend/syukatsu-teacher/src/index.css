@@ -1,10 +1,6 @@
-/* Reset and Base Styles */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+@import "tailwindcss";
 
+/* Design Tokens */
 :root {
   --primary-color: #2563eb;
   --primary-hover: #1d4ed8;
@@ -49,7 +45,7 @@ body {
   background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
   color: white;
   padding: 1rem 2rem;
-  shadow: var(--shadow-md);
+  box-shadow: var(--shadow-md);
 }
 
 .header h1 {
@@ -117,11 +113,6 @@ h3 { font-size: 1.25rem; }
   background-color: #6d28d9;
 }
 
-.btn-success {
-  background-color: var(--success-color);
-  color: white;
-}
-
 .btn-danger {
   background-color: var(--danger-color);
   color: white;
@@ -130,11 +121,6 @@ h3 { font-size: 1.25rem; }
 .btn-sm {
   padding: 0.25rem 0.5rem;
   font-size: 0.75rem;
-}
-
-.btn-lg {
-  padding: 0.75rem 1.5rem;
-  font-size: 1rem;
 }
 
 /* Cards */
@@ -206,11 +192,11 @@ h3 { font-size: 1.25rem; }
 }
 
 .status-badge.検討中 { background-color: #f1f5f9; color: #64748b; }
-.status-badge.応募済み { background-color: #dbeafe; color: #2563eb; }
+.status-badge.応募済み,
 .status-badge.書類選考 { background-color: #dbeafe; color: #2563eb; }
-.status-badge.一次面接 { background-color: #dcfce7; color: #166534; }
-.status-badge.二次面接 { background-color: #dcfce7; color: #166534; }
-.status-badge.最終面接 { background-color: #dcfce7; color: #166534; }
+.status-badge.一次面接,
+.status-badge.二次面接,
+.status-badge.最終面接,
 .status-badge.内定 { background-color: #dcfce7; color: #166534; }
 .status-badge.お見送り { background-color: #fee2e2; color: #991b1b; }
 
@@ -278,62 +264,5 @@ h3 { font-size: 1.25rem; }
   border: 1px solid #fecaca;
 }
 
-/* Spacing Utilities */
-.mt-1 { margin-top: 0.25rem; }
-.mt-2 { margin-top: 0.5rem; }
-.mt-3 { margin-top: 0.75rem; }
-.mt-4 { margin-top: 1rem; }
-.mb-1 { margin-bottom: 0.25rem; }
-.mb-2 { margin-bottom: 0.5rem; }
-.mb-3 { margin-bottom: 0.75rem; }
-.mb-4 { margin-bottom: 1rem; }
-
-/* Flex Utilities */
-.flex {
-  display: flex;
-}
-
-.flex-wrap {
-  flex-wrap: wrap;
-}
-
-.items-center {
-  align-items: center;
-}
-
-.justify-between {
-  justify-content: space-between;
-}
-
-.gap-1 { gap: 0.25rem; }
-.gap-2 { gap: 0.5rem; }
-.gap-3 { gap: 0.75rem; }
-.gap-4 { gap: 1rem; }
-
-/* Grid Utilities */
-.grid {
-  display: grid;
-}
-
-.grid-cols-1 { grid-template-columns: repeat(1, 1fr); }
-.grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
-.grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
-.grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
-
-/* Text Utilities */
-.text-center { text-align: center; }
-.text-left { text-align: left; }
-.text-right { text-align: right; }
-
-.text-sm { font-size: 0.875rem; }
-.text-xs { font-size: 0.75rem; }
-.text-lg { font-size: 1.125rem; }
-
-.font-bold { font-weight: 700; }
-.font-semibold { font-weight: 600; }
+/* Muted text (Tailwind にない独自クラス) */
 .text-muted { color: var(--text-secondary); }
-
-/* Chart Container */
-.chart-container {
-  height: 300px;
-}
