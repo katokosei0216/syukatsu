@@ -36,43 +36,6 @@ function App() {
     }
   }, [theme]);
 
-  // テーマ切り替え：押したところから円が広がる演出（View Transitions API）
-  // 対応していないブラウザでは普通に切り替える
-  const handleThemeToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark';
-    const applyTheme = () => setTheme(next);
-
-    const doc = document as Document & {
-      startViewTransition?: (update: () => void) => { ready: Promise<void> };
-    };
-    if (typeof doc.startViewTransition === 'function') {
-      const x = e.clientX;
-      const y = e.clientY;
-      const endRadius = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y)
-      );
-      const transition = doc.startViewTransition(applyTheme);
-      transition.ready.then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${endRadius}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: 500,
-            easing: 'ease-out',
-            pseudoElement: '::view-transition-new(root)',
-          }
-        );
-      });
-    } else {
-      applyTheme();
-    }
-  };
-
   return (
     <BrowserRouter>
       <div className="app">
@@ -80,7 +43,7 @@ function App() {
           <h1>就活サポートシステム - 教員側</h1>
           <button
             type="button"
-            onClick={handleThemeToggle}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
             aria-label={theme === 'dark' ? 'ライトモードにする' : 'ダークモードにする'}
           >
