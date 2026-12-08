@@ -99,8 +99,13 @@ router.get('/students', async (req: Request, res: Response) => {
     
     // ステータスフィルター
     if (status) {
-      whereClause += ' AND EXISTS (SELECT 1 FROM companies c WHERE c.student_id = s.id AND c.status = ?)';
-      params.push(status);
+      if (status === '未活動') {
+        // 未活動の学生＝企業が1社もない学生
+        whereClause += ' AND NOT EXISTS (SELECT 1 FROM companies c WHERE c.student_id = s.id)';
+      } else {
+        whereClause += ' AND EXISTS (SELECT 1 FROM companies c WHERE c.student_id = s.id AND c.status = ?)';
+        params.push(status);
+      }
     }
     
     // 検索フィルター（学生名）
