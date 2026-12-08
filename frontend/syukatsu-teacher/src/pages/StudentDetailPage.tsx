@@ -161,7 +161,7 @@ export default function StudentDetailPage() {
     return (
       <div className="alert alert-danger">
         {error}
-        <button onClick={fetchStudentData} className="btn btn-sm btn-secondary ml-4">
+        <button type="button" onClick={fetchStudentData} className="btn btn-sm btn-secondary ml-4">
           再試行
         </button>
       </div>
@@ -379,12 +379,14 @@ export default function StudentDetailPage() {
                     </div>
                     <div className="flex gap-2">
                       <button 
+                        type="button"
                         onClick={() => startEditing(memo)} 
                         className="btn btn-sm btn-secondary text-xs"
                       >
                         編集
                       </button>
                       <button 
+                        type="button"
                         onClick={() => handleDeleteMemo(memo.id)} 
                         className="btn btn-sm btn-danger text-xs"
                       >

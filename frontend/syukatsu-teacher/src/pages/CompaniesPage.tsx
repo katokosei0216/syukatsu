@@ -48,7 +48,7 @@ export default function CompaniesPage() {
         companyMap.set(key, { 
           count: 0, 
           statuses: {
-            '検討中': 0, '応募済み': 0, '書類選考': 0, 
+            '未活動': 0, '検討中': 0, '応募済み': 0, '書類選考': 0, 
             '一次面接': 0, '二次面接': 0, '最終面接': 0,
             '内定': 0, 'お見送り': 0
           }
@@ -81,7 +81,7 @@ export default function CompaniesPage() {
     return (
       <div className="alert alert-danger">
         {error}
-        <button onClick={fetchCompanies} className="btn btn-sm btn-secondary ml-4">
+        <button type="button" onClick={fetchCompanies} className="btn btn-sm btn-secondary ml-4">
           再試行
         </button>
       </div>

@@ -7,7 +7,7 @@ import { downloadCSV } from '../api/exportApi';
 
 const statusOrder: SelectionStatus[] = [
   '未活動', '検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'
-] as SelectionStatus[];
+];
 
 // グラフの棒の色（ステータス別）
 const barColors: Record<string, string> = {
@@ -30,7 +30,16 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<SelectionStatus | ''>('');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [pieTab, setPieTab] = useState<'status' | 'jobType' | 'offer'>('status');
+
+  // 検索欄の入力から300ms待ってから検索語を更新する（1文字打つたびに通信しないため）
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const fetchData = useCallback(async () => {
     try {
@@ -44,7 +53,7 @@ export default function DashboardPage() {
       // フィルター適用
       const filterParams: any = {};
       if (filter) filterParams.status = filter;
-      if (search) filterParams.search = search;
+      if (debouncedSearch) filterParams.search = debouncedSearch;
       
       // 学生一覧取得
       const studentsData = await getDashboardStudents(filterParams);
@@ -60,7 +69,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter, search]);
+  }, [filter, debouncedSearch]);
 
   // データ取得は useEffect が本来の用途（画面表示時・フィルター変更時に外部からデータを取得する）
   // のため、set-state-in-effect の警告をここだけ無効化する
@@ -114,7 +123,7 @@ export default function DashboardPage() {
     return (
       <div className="alert alert-danger">
         {error}
-        <button onClick={fetchData} className="btn btn-sm btn-secondary ml-4">
+        <button type="button" onClick={fetchData} className="btn btn-sm btn-secondary ml-4">
           再試行
         </button>
       </div>
@@ -145,10 +154,10 @@ export default function DashboardPage() {
               <option key={status} value={status}>{status}</option>
             ))}
           </select>
-          <button onClick={fetchData} className="btn btn-primary shrink-0 whitespace-nowrap">
+          <button type="button" onClick={fetchData} className="btn btn-primary shrink-0 whitespace-nowrap">
             検索
           </button>
-          <button onClick={handleDownloadCSV} className="btn btn-secondary shrink-0 whitespace-nowrap">
+          <button type="button" onClick={handleDownloadCSV} className="btn btn-secondary shrink-0 whitespace-nowrap">
             📥 CSVエクスポート
           </button>
         </div>
@@ -252,18 +261,21 @@ export default function DashboardPage() {
               <h4 className="font-semibold mb-2">円グラフ</h4>
               <div className="flex flex-wrap gap-2 mb-4">
                 <button
+                  type="button"
                   onClick={() => setPieTab('status')}
                   className={pieTab === 'status' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                 >
                   選考ステータス別
                 </button>
                 <button
+                  type="button"
                   onClick={() => setPieTab('jobType')}
                   className={pieTab === 'jobType' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                 >
                   志望職種別
                 </button>
                 <button
+                  type="button"
                   onClick={() => setPieTab('offer')}
                   className={pieTab === 'offer' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                 >
