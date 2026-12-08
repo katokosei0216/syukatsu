@@ -472,8 +472,8 @@ function PieChart({ entries, unit }: { entries: { label: string; value: number; 
   }
 
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-6">
-      <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="円グラフ">
+    <div className="flex flex-col items-center gap-4">
+      <svg width="280" height="280" viewBox="0 0 200 200" role="img" aria-label="円グラフ">
         {slices.length === 1 ? (
           <circle cx={cx} cy={cy} r={r} fill={slices[0].color} />
         ) : (
