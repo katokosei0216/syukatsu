@@ -129,6 +129,7 @@ export default function DashboardPage() {
           <input
             type="text"
             placeholder="学生名を検索..."
+            aria-label="学生名を検索"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="form-input"
@@ -136,6 +137,7 @@ export default function DashboardPage() {
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value as SelectionStatus | '')}
+            aria-label="ステータスでフィルター"
             className="form-select"
           >
             <option value="">すべてのステータス</option>
