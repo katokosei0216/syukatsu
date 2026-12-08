@@ -112,6 +112,7 @@ export interface StalledStudent {
 export interface DashboardFilter {
   status?: SelectionStatus;
   search?: string;
+  [key: string]: unknown;
 }
 
 export {

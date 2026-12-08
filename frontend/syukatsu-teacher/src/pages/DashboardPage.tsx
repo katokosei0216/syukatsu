@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { StudentDashboardData, DashboardStats, SelectionStatus, StalledStudent } from '../types';
+import type { StudentDashboardData, DashboardStats, DashboardFilter, SelectionStatus, StalledStudent } from '../types';
 import { STALLED_DAYS } from '../types';
 import { getDashboardStats, getDashboardStudents, getStalledStudents } from '../api/dashboardApi';
 import { downloadCSV } from '../api/exportApi';
@@ -56,7 +56,7 @@ export default function DashboardPage() {
       setStats(statsData);
       
       // フィルター適用
-      const filterParams: any = {};
+      const filterParams: DashboardFilter = {};
       if (filter) filterParams.status = filter;
       if (debouncedSearch) filterParams.search = debouncedSearch;
       

@@ -26,7 +26,7 @@ export default function CompaniesPage() {
       setLoading(true);
       setError(null);
       
-      const params: any = {};
+      const params: Record<string, unknown> = {};
       if (statusFilter) {
         params.status = statusFilter;
       }
