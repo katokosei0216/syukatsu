@@ -475,17 +475,47 @@ function PieChart({ entries, unit }: { entries: { label: string; value: number; 
     <div className="flex flex-col items-center gap-4">
       <svg width="280" height="280" viewBox="0 0 200 200" role="img" aria-label="円グラフ">
         {slices.length === 1 ? (
-          <circle cx={cx} cy={cy} r={r} fill={slices[0].color} />
+          <>
+            <circle cx={cx} cy={cy} r={r} fill={slices[0].color} />
+            <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="700" fill="#ffffff" style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,0.25)', strokeWidth: 3 }}>
+              100%
+            </text>
+          </>
         ) : (
-          slices.map(s => (
-            <path
-              key={s.label}
-              d={slicePath(s.start, s.sweep)}
-              fill={s.color}
-              stroke="#ffffff"
-              strokeWidth="2"
-            />
-          ))
+          <>
+            {slices.map(s => (
+              <path
+                key={s.label}
+                d={slicePath(s.start, s.sweep)}
+                fill={s.color}
+                stroke="#ffffff"
+                strokeWidth="2"
+              />
+            ))}
+            {slices.map(s => {
+              const pct = Math.round((s.value / total) * 100);
+              if (pct < 5) return null;
+              const mid = s.start + s.sweep / 2;
+              const lr = r * 0.62;
+              const x = cx + lr * Math.sin(mid);
+              const y = cy - lr * Math.cos(mid);
+              return (
+                <text
+                  key={s.label}
+                  x={x.toFixed(2)}
+                  y={y.toFixed(2)}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize="11"
+                  fontWeight="700"
+                  fill="#ffffff"
+                  style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,0.25)', strokeWidth: 3 }}
+                >
+                  {pct}%
+                </text>
+              );
+            })}
+          </>
         )}
       </svg>
       <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
