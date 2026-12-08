@@ -36,6 +36,34 @@ function App() {
     }
   }, [theme]);
 
+  // テーマ切り替え：横からスライドして切り替わる演出（View Transitions API）
+  // 対応していないブラウザでは普通に切り替える
+  const handleThemeToggle = () => {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    const applyTheme = () => setTheme(next);
+
+    const doc = document as Document & {
+      startViewTransition?: (update: () => void) => { ready: Promise<void> };
+    };
+    if (typeof doc.startViewTransition === 'function') {
+      const transition = doc.startViewTransition(applyTheme);
+      transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: ['inset(0 100% 0 0)', 'inset(0 0 0 0)'],
+          },
+          {
+            duration: 500,
+            easing: 'ease-out',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+      });
+    } else {
+      applyTheme();
+    }
+  };
+
   return (
     <BrowserRouter>
       <div className="app">
@@ -43,7 +71,7 @@ function App() {
           <h1>就活サポートシステム - 教員側</h1>
           <button
             type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            onClick={handleThemeToggle}
             className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
             aria-label={theme === 'dark' ? 'ライトモードにする' : 'ダークモードにする'}
           >

@@ -2,11 +2,18 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* テーマ切り替えで色がゆっくり変わる */
-*, *::before, *::after {
-  transition-property: background-color, border-color, color, fill, stroke;
-  transition-duration: 0.4s;
-  transition-timing-function: ease;
+/* テーマ切り替えのスライド演出（View Transitions API） */
+/* 既定のフェードを止め、新しい画面を上に置いて横から切り取る */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2147483646;
 }
 
 /* Design Tokens */
