@@ -66,7 +66,7 @@ export default function StudentDetailPage() {
   async function handleAddMemo(e: React.FormEvent) {
     e.preventDefault();
     
-    if (!studentId || !memoContent) return;
+    if (!studentId || !memoContent.trim()) return;
     
     try {
       const newMemo = await createGuidanceMemo(Number(studentId), {
@@ -99,7 +99,7 @@ export default function StudentDetailPage() {
   async function handleUpdateMemo(e: React.FormEvent) {
     e.preventDefault();
     
-    if (!editingMemo || !memoContent) return;
+    if (!editingMemo || !memoContent.trim()) return;
     
     try {
       const updatedMemo = await updateGuidanceMemo(editingMemo.id, {
