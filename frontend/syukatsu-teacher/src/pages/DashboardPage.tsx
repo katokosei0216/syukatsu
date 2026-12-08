@@ -6,14 +6,14 @@ import { getDashboardStats, getDashboardStudents, getStalledStudents } from '../
 import { downloadCSV } from '../api/exportApi';
 
 const statusColors: Record<SelectionStatus, string> = {
-  '検討中': 'bg-slate-100 text-slate-600',
-  '応募済み': 'bg-blue-100 text-blue-600',
-  '書類選考': 'bg-blue-100 text-blue-600',
-  '一次面接': 'bg-green-100 text-green-600',
-  '二次面接': 'bg-green-100 text-green-600',
-  '最終面接': 'bg-green-100 text-green-600',
-  '内定': 'bg-emerald-100 text-emerald-600',
-  'お見送り': 'bg-red-100 text-red-600',
+  '検討中': 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
+  '応募済み': 'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300',
+  '書類選考': 'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300',
+  '一次面接': 'bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-300',
+  '二次面接': 'bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-300',
+  '最終面接': 'bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-300',
+  '内定': 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/60 dark:text-emerald-300',
+  'お見送り': 'bg-red-100 text-red-600 dark:bg-red-900/60 dark:text-red-300',
 };
 
 const statusOrder: SelectionStatus[] = [
@@ -100,7 +100,7 @@ export default function DashboardPage() {
 
   // ステータスバッジ
   function StatusBadge({ status }: { status: SelectionStatus }) {
-    const colorClass = statusColors[status] || 'bg-gray-100 text-gray-600';
+    const colorClass = statusColors[status] || 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300';
     return (
       <span className={`px-2 py-1 rounded-full text-xs font-medium ${colorClass}`}>
         {status}
@@ -205,7 +205,7 @@ export default function DashboardPage() {
                 内定率：{stats.totalStudents > 0 ? Math.round((stats.offerCount / stats.totalStudents) * 100) : 0}%
                 （{stats.offerCount}名 / {stats.totalStudents}名）
               </p>
-              <div className="w-full bg-slate-100 rounded-full h-4 overflow-hidden">
+              <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-4 overflow-hidden">
                 <div
                   className="bg-emerald-500 h-4 rounded-full"
                   style={{ width: `${stats.totalStudents > 0 ? Math.round((stats.offerCount / stats.totalStudents) * 100) : 0}%` }}
@@ -337,7 +337,7 @@ export default function DashboardPage() {
                       <td className="font-medium">
                         <Link
                           to={`/students/${student.id}`}
-                          className="text-blue-600 hover:text-blue-800 hover:underline"
+                          className="text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
                         >
                           {student.name}
                         </Link>
@@ -395,7 +395,7 @@ export default function DashboardPage() {
                         <td className="font-medium">
                           <Link 
                             to={`/students/${student.id}`}
-                            className="text-blue-600 hover:text-blue-800 hover:underline"
+                            className="text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
                           >
                             {student.name}
                           </Link>
@@ -538,7 +538,7 @@ function BarRow({ label, value, max, colorClass }: { label: string; value: numbe
   return (
     <div className="flex items-center gap-2 mb-2">
       <span className="w-24 shrink-0 text-sm">{label}</span>
-      <div className="flex-1 bg-slate-100 rounded-full h-4 overflow-hidden">
+      <div className="flex-1 bg-slate-100 dark:bg-slate-700 rounded-full h-4 overflow-hidden">
         <div className={`h-4 rounded-full ${colorClass}`} style={{ width: `${width}%` }} />
       </div>
       <span className="w-12 shrink-0 text-sm text-right font-medium">{value}社</span>
@@ -549,11 +549,11 @@ function BarRow({ label, value, max, colorClass }: { label: string; value: numbe
 // 統計カードコンポーネント
 function StatCard({ title, value, color }: { title: string; value: string | number; color: string }) {
   const colorClasses = {
-    blue: 'bg-blue-50 border-blue-200 text-blue-600',
-    green: 'bg-green-50 border-green-200 text-green-600',
-    emerald: 'bg-emerald-50 border-emerald-200 text-emerald-600',
-    purple: 'bg-purple-50 border-purple-200 text-purple-600',
-    slate: 'bg-slate-50 border-slate-200 text-slate-600',
+    blue: 'bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-950 dark:border-blue-800 dark:text-blue-300',
+    green: 'bg-green-50 border-green-200 text-green-600 dark:bg-green-950 dark:border-green-800 dark:text-green-300',
+    emerald: 'bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300',
+    purple: 'bg-purple-50 border-purple-200 text-purple-600 dark:bg-purple-950 dark:border-purple-800 dark:text-purple-300',
+    slate: 'bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300',
   };
   
   const colorClass = colorClasses[color as keyof typeof colorClasses] || colorClasses.blue;

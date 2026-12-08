@@ -143,7 +143,7 @@ export default function CompaniesPage() {
                       {(['内定', '最終面接', '二次面接', '一次面接', '書類選考', '応募済み', '検討中', 'お見送り'] as SelectionStatus[]).map(status => (
                         <td key={status} className="text-center">
                           {stat.statuses[status] > 0 && (
-                            <span className="px-2 py-1 rounded-full text-xs bg-blue-50">{stat.statuses[status]}</span>
+                            <span className="px-2 py-1 rounded-full text-xs bg-blue-50 dark:bg-blue-900/60 dark:text-blue-200">{stat.statuses[status]}</span>
                           )}
                         </td>
                       ))}
@@ -189,7 +189,7 @@ export default function CompaniesPage() {
                       <td>
                         <Link 
                           to={`/students/${company.student_id}`}
-                          className="text-blue-600 hover:text-blue-800"
+                          className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                         >
                           学生{company.student_id}
                         </Link>

@@ -264,7 +264,7 @@ export default function StudentDetailPage() {
           ) : (
             <div className="space-y-4">
               {selectionMemos.map(memo => (
-                <div key={memo.id} className="border border-gray-200 rounded-lg p-4">
+                <div key={memo.id} className="border border-gray-200 dark:border-slate-700 rounded-lg p-4">
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <p className="font-medium">{memo.company_name}</p>
@@ -359,14 +359,14 @@ export default function StudentDetailPage() {
           ) : (
             <div className="space-y-4">
               {guidanceMemos.map(memo => (
-                <div key={memo.id} className="border border-gray-200 rounded-lg p-4">
+                <div key={memo.id} className="border border-gray-200 dark:border-slate-700 rounded-lg p-4">
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <span className={`px-2 py-1 rounded text-xs font-medium mr-2 ${
-                        memo.category === '履歴書' ? 'bg-blue-100 text-blue-600' :
-                        memo.category === '面接' ? 'bg-green-100 text-green-600' :
-                        memo.category === 'ES' ? 'bg-purple-100 text-purple-600' :
-                        'bg-gray-100 text-gray-600'
+                        memo.category === '履歴書' ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300' :
+                        memo.category === '面接' ? 'bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-300' :
+                        memo.category === 'ES' ? 'bg-purple-100 text-purple-600 dark:bg-purple-900/60 dark:text-purple-300' :
+                        'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
                       }`}>
                         {memo.category}
                       </span>
