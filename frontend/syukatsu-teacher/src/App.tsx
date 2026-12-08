@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import DashboardPage from './pages/DashboardPage';
 import StudentDetailPage from './pages/StudentDetailPage';
 import CompaniesPage from './pages/CompaniesPage';
@@ -90,6 +90,7 @@ function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/students/:studentId" element={<StudentDetailPage />} />
             <Route path="/companies" element={<CompaniesPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
 
