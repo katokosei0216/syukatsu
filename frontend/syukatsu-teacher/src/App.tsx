@@ -36,7 +36,7 @@ function App() {
     }
   }, [theme]);
 
-  // テーマ切り替え：横からスライドして切り替わる演出（View Transitions API）
+  // テーマ切り替え：真ん中から円が広がって変わる演出（View Transitions API）
   // 対応していないブラウザでは普通に切り替える
   const handleThemeToggle = () => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
@@ -46,11 +46,17 @@ function App() {
       startViewTransition?: (update: () => void) => { ready: Promise<void> };
     };
     if (typeof doc.startViewTransition === 'function') {
+      const x = window.innerWidth / 2;
+      const y = window.innerHeight / 2;
+      const endRadius = Math.hypot(x, y);
       const transition = doc.startViewTransition(applyTheme);
       transition.ready.then(() => {
         document.documentElement.animate(
           {
-            clipPath: ['inset(0 100% 0 0)', 'inset(0 0 0 0)'],
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
           },
           {
             duration: 500,
