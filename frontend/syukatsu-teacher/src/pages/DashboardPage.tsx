@@ -177,7 +177,7 @@ export default function DashboardPage() {
           />
           <StatCard
             title="完了率"
-            value={`${Math.round((stats.offerCount / stats.totalStudents) * 100)}%`}
+            value={`${stats.totalStudents > 0 ? Math.round((stats.offerCount / stats.totalStudents) * 100) : 0}%`}
             color="purple"
           />
         </div>
