@@ -4,6 +4,17 @@ import type { Company, SelectionStatus } from '../types';
 import { apiGet } from '../api/client';
 import API from '../api/endpoints';
 
+// フィルターの選択肢（検討中→お見送りの順）
+const filterStatuses: SelectionStatus[] = ['検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'];
+
+// 統計表の列の順番（内定→お見送り）
+const tableStatuses: SelectionStatus[] = ['内定', '最終面接', '二次面接', '一次面接', '書類選考', '応募済み', '検討中', 'お見送り'];
+
+// 文字列が SelectionStatus のどれかかを判定する（select の onChange 用）
+function isSelectionStatus(value: string): value is SelectionStatus {
+  return filterStatuses.some((status) => status === value);
+}
+
 export default function CompaniesPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,6 +41,13 @@ export default function CompaniesPage() {
       setLoading(false);
     }
   }, [statusFilter]);
+
+  // ステータスフィルターの変更（select の値は文字列なので、型ガードで確認してから入れる）
+  function handleStatusFilterChange(value: string) {
+    if (value === '' || isSelectionStatus(value)) {
+      setStatusFilter(value);
+    }
+  }
 
   // データ取得は useEffect が本来の用途（画面表示時・フィルター変更時に外部からデータを取得する）
   // のため、set-state-in-effect の警告をここだけ無効化する
@@ -104,11 +122,11 @@ export default function CompaniesPage() {
           <div className="max-w-xs">
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as SelectionStatus | '')}
+              onChange={(e) => handleStatusFilterChange(e.target.value)}
               className="form-select"
             >
               <option value="">すべてのステータス</option>
-              {(['検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'] as SelectionStatus[]).map(status => (
+              {filterStatuses.map(status => (
                 <option key={status} value={status}>{status}</option>
               ))}
             </select>
@@ -128,7 +146,7 @@ export default function CompaniesPage() {
                 <tr>
                   <th>企業名・職種</th>
                   <th>応募数</th>
-                  {(['内定', '最終面接', '二次面接', '一次面接', '書類選考', '応募済み', '検討中', 'お見送り'] as SelectionStatus[]).map(status => (
+                  {tableStatuses.map(status => (
                     <th key={status} className="text-center">{status}</th>
                   ))}
                 </tr>
@@ -145,7 +163,7 @@ export default function CompaniesPage() {
                     <tr key={stat.key}>
                       <td className="font-medium">{stat.key}</td>
                       <td className="text-center font-semibold">{stat.count}</td>
-                      {(['内定', '最終面接', '二次面接', '一次面接', '書類選考', '応募済み', '検討中', 'お見送り'] as SelectionStatus[]).map(status => (
+                      {tableStatuses.map(status => (
                         <td key={status} className="text-center">
                           {stat.statuses[status] > 0 && (
                             <span className="px-2 py-1 rounded-full text-xs bg-blue-50 dark:bg-blue-900/60 dark:text-blue-200">{stat.statuses[status]}</span>

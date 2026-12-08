@@ -9,6 +9,11 @@ const statusOrder: SelectionStatus[] = [
   '未活動', '検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'
 ];
 
+// 文字列が SelectionStatus のどれかかを判定する（select の onChange 用）
+function isSelectionStatus(value: string): value is SelectionStatus {
+  return statusOrder.some((status) => status === value);
+}
+
 // グラフの棒の色（ステータス別）
 const barColors: Record<string, string> = {
   '未活動': 'bg-slate-400',
@@ -83,10 +88,17 @@ export default function DashboardPage() {
     downloadCSV({ status: filter || undefined, search: search || undefined });
   }
 
+  // ステータスフィルターの変更（select の値は文字列なので、型ガードで確認してから入れる）
+  function handleFilterChange(value: string) {
+    if (value === '' || isSelectionStatus(value)) {
+      setFilter(value);
+    }
+  }
+
   // 学生の活動ステータスを判定
   function getStudentStatus(student: StudentDashboardData): SelectionStatus {
     if (student.companies.length === 0) {
-      return '検討中' as SelectionStatus; // 未活動を検討中として扱う
+      return '未活動'; // 企業がない学生は未活動
     }
     
     // 最も進んだステータスを返す
@@ -145,7 +157,7 @@ export default function DashboardPage() {
           />
           <select
             value={filter}
-            onChange={(e) => setFilter(e.target.value as SelectionStatus | '')}
+            onChange={(e) => handleFilterChange(e.target.value)}
             aria-label="ステータスでフィルター"
             className="form-select"
           >
