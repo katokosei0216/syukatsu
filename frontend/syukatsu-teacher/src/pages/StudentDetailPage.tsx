@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import type { Student, Company, GuidanceMemo, SelectionMemoWithCompany, GuidanceCategory } from '../types';
 import { GUIDANCE_DEFAULT_CATEGORY } from '../types';
@@ -22,11 +22,7 @@ export default function StudentDetailPage() {
   // 編集モード
   const [editingMemo, setEditingMemo] = useState<GuidanceMemo | null>(null);
 
-  useEffect(() => {
-    fetchStudentData();
-  }, [studentId]);
-
-  async function fetchStudentData() {
+  const fetchStudentData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -57,7 +53,14 @@ export default function StudentDetailPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [studentId]);
+
+  // データ取得は useEffect が本来の用途（画面表示時に外部からデータを取得する）
+  // のため、set-state-in-effect の警告をここだけ無効化する
+  useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect
+    fetchStudentData();
+  }, [fetchStudentData]);
 
   // 新しい指導メモを追加
   async function handleAddMemo(e: React.FormEvent) {

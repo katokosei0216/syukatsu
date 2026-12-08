@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Company, SelectionStatus } from '../types';
 import { apiGet } from '../api/client';
@@ -10,11 +10,7 @@ export default function CompaniesPage() {
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<SelectionStatus | ''>('');
 
-  useEffect(() => {
-    fetchCompanies();
-  }, [statusFilter]);
-
-  async function fetchCompanies() {
+  const fetchCompanies = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -33,7 +29,14 @@ export default function CompaniesPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [statusFilter]);
+
+  // データ取得は useEffect が本来の用途（画面表示時・フィルター変更時に外部からデータを取得する）
+  // のため、set-state-in-effect の警告をここだけ無効化する
+  useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect
+    fetchCompanies();
+  }, [fetchCompanies]);
 
   // 企業ごとの応募数を集計
   function getCompanyStats() {

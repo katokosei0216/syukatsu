@@ -1,20 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { StudentDashboardData, DashboardStats, SelectionStatus, StalledStudent } from '../types';
 import { STALLED_DAYS } from '../types';
 import { getDashboardStats, getDashboardStudents, getStalledStudents } from '../api/dashboardApi';
 import { downloadCSV } from '../api/exportApi';
-
-const statusColors: Record<SelectionStatus, string> = {
-  '検討中': 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
-  '応募済み': 'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300',
-  '書類選考': 'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300',
-  '一次面接': 'bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-300',
-  '二次面接': 'bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-300',
-  '最終面接': 'bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-300',
-  '内定': 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/60 dark:text-emerald-300',
-  'お見送り': 'bg-red-100 text-red-600 dark:bg-red-900/60 dark:text-red-300',
-};
 
 const statusOrder: SelectionStatus[] = [
   '未活動', '検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'
@@ -43,11 +32,7 @@ export default function DashboardPage() {
   const [search, setSearch] = useState('');
   const [pieTab, setPieTab] = useState<'status' | 'jobType' | 'offer'>('status');
 
-  useEffect(() => {
-    fetchData();
-  }, [filter, search]);
-
-  async function fetchData() {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -75,7 +60,14 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [filter, search]);
+
+  // データ取得は useEffect が本来の用途（画面表示時・フィルター変更時に外部からデータを取得する）
+  // のため、set-state-in-effect の警告をここだけ無効化する
+  useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect
+    fetchData();
+  }, [fetchData]);
 
   // CSVダウンロード
   function handleDownloadCSV() {
@@ -100,9 +92,8 @@ export default function DashboardPage() {
 
   // ステータスバッジ
   function StatusBadge({ status }: { status: SelectionStatus }) {
-    const colorClass = statusColors[status] || 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300';
     return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${colorClass}`}>
+      <span className={`status-badge ${status}`}>
         {status}
       </span>
     );

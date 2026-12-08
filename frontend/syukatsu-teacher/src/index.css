@@ -222,6 +222,7 @@ h3 { font-size: 1.25rem; }
   border-radius: 9999px;
 }
 
+.status-badge.未活動 { background-color: #f1f5f9; color: #64748b; }
 .status-badge.検討中 { background-color: #f1f5f9; color: #64748b; }
 .status-badge.応募済み,
 .status-badge.書類選考 { background-color: #dbeafe; color: #2563eb; }
@@ -231,6 +232,7 @@ h3 { font-size: 1.25rem; }
 .status-badge.内定 { background-color: #dcfce7; color: #166534; }
 .status-badge.お見送り { background-color: #fee2e2; color: #991b1b; }
 
+.dark .status-badge.未活動 { background-color: #334155; color: #cbd5e1; }
 .dark .status-badge.検討中 { background-color: #334155; color: #cbd5e1; }
 .dark .status-badge.応募済み,
 .dark .status-badge.書類選考 { background-color: #1e3a5f; color: #93c5fd; }
