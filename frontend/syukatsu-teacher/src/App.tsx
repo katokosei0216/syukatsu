@@ -94,7 +94,7 @@ function App() {
         </main>
 
         <footer className="footer">
-          <p>© 2024 就活サポートシステム</p>
+          <p>© 2026 就活サポートシステム</p>
         </footer>
       </div>
     </BrowserRouter>

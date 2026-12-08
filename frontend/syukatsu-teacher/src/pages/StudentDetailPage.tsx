@@ -234,7 +234,7 @@ export default function StudentDetailPage() {
                       <td className="font-medium">{company.company_name}</td>
                       <td>{company.job_type}</td>
                       <td>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium status-badge status-badge-${company.status}`}>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium status-badge ${company.status}`}>
                           {company.status}
                         </span>
                       </td>
