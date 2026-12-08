@@ -488,7 +488,7 @@ function PieChart({ entries, unit }: { entries: { label: string; value: number; 
           ))
         )}
       </svg>
-      <ul className="space-y-1">
+      <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
         {shown.map(e => (
           <li key={e.label} className="flex items-center gap-2 text-sm">
             <span className="inline-block w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: e.color }} />
