@@ -1,13 +1,19 @@
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
+import dotenv from 'dotenv';
 import { Request, Response, NextFunction } from 'express';
+
+// .env を読む（JWT_SECRET など。なければ既定値を使う）
+dotenv.config();
 
 // Route imports
 import dashboardRoutes from './routes/dashboard';
 import studentsRoutes from './routes/students';
 import companiesRoutes from './routes/companies';
 import exportRoutes from './routes/export';
+import authRoutes from './routes/auth';
+import { authenticateToken, requireTeacher } from './middleware/auth';
 
 const app = express();
 
@@ -20,10 +26,13 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, '../public')));
 
 // APIルート
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/students', studentsRoutes);
-app.use('/api/companies', companiesRoutes);
-app.use('/api/export', exportRoutes);
+// 認証：POST /api/auth/login は公開。GET /api/auth/me は auth.ts の中でトークン必須。
+app.use('/api/auth', authRoutes);
+// 教員専用：トークン確認＋教員だけ通す
+app.use('/api/dashboard', authenticateToken, requireTeacher, dashboardRoutes);
+app.use('/api/students', authenticateToken, requireTeacher, studentsRoutes);
+app.use('/api/companies', authenticateToken, requireTeacher, companiesRoutes);
+app.use('/api/export', authenticateToken, requireTeacher, exportRoutes);
 
 // Health check
 app.get('/api/health', (req: Request, res: Response) => {
