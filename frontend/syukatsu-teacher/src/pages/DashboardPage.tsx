@@ -1,24 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { StudentDashboardData, DashboardStats, SelectionStatus, StalledStudent } from '../types';
+import type { StudentDashboardData, DashboardStats, DashboardFilter, SelectionStatus, StalledStudent } from '../types';
 import { STALLED_DAYS } from '../types';
 import { getDashboardStats, getDashboardStudents, getStalledStudents } from '../api/dashboardApi';
 import { downloadCSV } from '../api/exportApi';
 
-const statusColors: Record<SelectionStatus, string> = {
-  '検討中': 'bg-slate-100 text-slate-600',
-  '応募済み': 'bg-blue-100 text-blue-600',
-  '書類選考': 'bg-blue-100 text-blue-600',
-  '一次面接': 'bg-green-100 text-green-600',
-  '二次面接': 'bg-green-100 text-green-600',
-  '最終面接': 'bg-green-100 text-green-600',
-  '内定': 'bg-emerald-100 text-emerald-600',
-  'お見送り': 'bg-red-100 text-red-600',
-};
-
 const statusOrder: SelectionStatus[] = [
   '未活動', '検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'
-] as SelectionStatus[];
+];
+
+// 文字列が SelectionStatus のどれかかを判定する（select の onChange 用）
+function isSelectionStatus(value: string): value is SelectionStatus {
+  return statusOrder.some((status) => status === value);
+}
 
 // グラフの棒の色（ステータス別）
 const barColors: Record<string, string> = {
@@ -41,13 +35,18 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<SelectionStatus | ''>('');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [pieTab, setPieTab] = useState<'status' | 'jobType' | 'offer'>('status');
 
+  // 検索欄の入力から300ms待ってから検索語を更新する（1文字打つたびに通信しないため）
   useEffect(() => {
-    fetchData();
-  }, [filter, search]);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  async function fetchData() {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -57,9 +56,9 @@ export default function DashboardPage() {
       setStats(statsData);
       
       // フィルター適用
-      const filterParams: any = {};
+      const filterParams: DashboardFilter = {};
       if (filter) filterParams.status = filter;
-      if (search) filterParams.search = search;
+      if (debouncedSearch) filterParams.search = debouncedSearch;
       
       // 学生一覧取得
       const studentsData = await getDashboardStudents(filterParams);
@@ -75,17 +74,31 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [filter, debouncedSearch]);
+
+  // データ取得は useEffect が本来の用途（画面表示時・フィルター変更時に外部からデータを取得する）
+  // のため、set-state-in-effect の警告をここだけ無効化する
+  useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect
+    fetchData();
+  }, [fetchData]);
 
   // CSVダウンロード
   function handleDownloadCSV() {
     downloadCSV({ status: filter || undefined, search: search || undefined });
   }
 
+  // ステータスフィルターの変更（select の値は文字列なので、型ガードで確認してから入れる）
+  function handleFilterChange(value: string) {
+    if (value === '' || isSelectionStatus(value)) {
+      setFilter(value);
+    }
+  }
+
   // 学生の活動ステータスを判定
   function getStudentStatus(student: StudentDashboardData): SelectionStatus {
     if (student.companies.length === 0) {
-      return '検討中' as SelectionStatus; // 未活動を検討中として扱う
+      return '未活動'; // 企業がない学生は未活動
     }
     
     // 最も進んだステータスを返す
@@ -100,9 +113,8 @@ export default function DashboardPage() {
 
   // ステータスバッジ
   function StatusBadge({ status }: { status: SelectionStatus }) {
-    const colorClass = statusColors[status] || 'bg-gray-100 text-gray-600';
     return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${colorClass}`}>
+      <span className={`status-badge ${status}`}>
         {status}
       </span>
     );
@@ -123,7 +135,7 @@ export default function DashboardPage() {
     return (
       <div className="alert alert-danger">
         {error}
-        <button onClick={fetchData} className="btn btn-sm btn-secondary ml-4">
+        <button type="button" onClick={fetchData} className="btn btn-sm btn-secondary ml-4">
           再試行
         </button>
       </div>
@@ -132,19 +144,21 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-xl font-bold">進捗ダッシュボード</h2>
-        <div className="flex gap-2">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <h2 className="text-xl font-bold shrink-0">進捗ダッシュボード</h2>
+        <div className="toolbar">
           <input
             type="text"
             placeholder="学生名を検索..."
+            aria-label="学生名を検索"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="form-input"
           />
           <select
             value={filter}
-            onChange={(e) => setFilter(e.target.value as SelectionStatus | '')}
+            onChange={(e) => handleFilterChange(e.target.value)}
+            aria-label="ステータスでフィルター"
             className="form-select"
           >
             <option value="">すべてのステータス</option>
@@ -152,10 +166,10 @@ export default function DashboardPage() {
               <option key={status} value={status}>{status}</option>
             ))}
           </select>
-          <button onClick={fetchData} className="btn btn-primary">
+          <button type="button" onClick={fetchData} className="btn btn-primary shrink-0 whitespace-nowrap">
             検索
           </button>
-          <button onClick={handleDownloadCSV} className="btn btn-secondary">
+          <button type="button" onClick={handleDownloadCSV} className="btn btn-secondary shrink-0 whitespace-nowrap">
             📥 CSVエクスポート
           </button>
         </div>
@@ -186,7 +200,7 @@ export default function DashboardPage() {
           />
           <StatCard
             title="完了率"
-            value={`${Math.round((stats.offerCount / stats.totalStudents) * 100)}%`}
+            value={`${stats.totalStudents > 0 ? Math.round((stats.offerCount / stats.totalStudents) * 100) : 0}%`}
             color="purple"
           />
         </div>
@@ -205,7 +219,7 @@ export default function DashboardPage() {
                 内定率：{stats.totalStudents > 0 ? Math.round((stats.offerCount / stats.totalStudents) * 100) : 0}%
                 （{stats.offerCount}名 / {stats.totalStudents}名）
               </p>
-              <div className="w-full bg-slate-100 rounded-full h-4 overflow-hidden">
+              <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-4 overflow-hidden">
                 <div
                   className="bg-emerald-500 h-4 rounded-full"
                   style={{ width: `${stats.totalStudents > 0 ? Math.round((stats.offerCount / stats.totalStudents) * 100) : 0}%` }}
@@ -257,20 +271,23 @@ export default function DashboardPage() {
             {/* 円グラフ（タブ切り替え） */}
             <div>
               <h4 className="font-semibold mb-2">円グラフ</h4>
-              <div className="flex gap-2 mb-4">
+              <div className="flex flex-wrap gap-2 mb-4">
                 <button
+                  type="button"
                   onClick={() => setPieTab('status')}
                   className={pieTab === 'status' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                 >
                   選考ステータス別
                 </button>
                 <button
+                  type="button"
                   onClick={() => setPieTab('jobType')}
                   className={pieTab === 'jobType' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                 >
                   志望職種別
                 </button>
                 <button
+                  type="button"
                   onClick={() => setPieTab('offer')}
                   className={pieTab === 'offer' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                 >
@@ -337,7 +354,7 @@ export default function DashboardPage() {
                       <td className="font-medium">
                         <Link
                           to={`/students/${student.id}`}
-                          className="text-blue-600 hover:text-blue-800 hover:underline"
+                          className="text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
                         >
                           {student.name}
                         </Link>
@@ -395,7 +412,7 @@ export default function DashboardPage() {
                         <td className="font-medium">
                           <Link 
                             to={`/students/${student.id}`}
-                            className="text-blue-600 hover:text-blue-800 hover:underline"
+                            className="text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
                           >
                             {student.name}
                           </Link>
@@ -472,23 +489,53 @@ function PieChart({ entries, unit }: { entries: { label: string; value: number; 
   }
 
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-6">
-      <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="円グラフ">
+    <div className="flex flex-col items-center gap-4">
+      <svg width="280" height="280" viewBox="0 0 200 200" role="img" aria-label="円グラフ">
         {slices.length === 1 ? (
-          <circle cx={cx} cy={cy} r={r} fill={slices[0].color} />
+          <>
+            <circle cx={cx} cy={cy} r={r} fill={slices[0].color} />
+            <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="700" fill="#ffffff" style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,0.25)', strokeWidth: 3 }}>
+              100%
+            </text>
+          </>
         ) : (
-          slices.map(s => (
-            <path
-              key={s.label}
-              d={slicePath(s.start, s.sweep)}
-              fill={s.color}
-              stroke="#ffffff"
-              strokeWidth="2"
-            />
-          ))
+          <>
+            {slices.map(s => (
+              <path
+                key={s.label}
+                d={slicePath(s.start, s.sweep)}
+                fill={s.color}
+                stroke="#ffffff"
+                strokeWidth="2"
+              />
+            ))}
+            {slices.map(s => {
+              const pct = Math.round((s.value / total) * 100);
+              if (pct < 5) return null;
+              const mid = s.start + s.sweep / 2;
+              const lr = r * 0.62;
+              const x = cx + lr * Math.sin(mid);
+              const y = cy - lr * Math.cos(mid);
+              return (
+                <text
+                  key={s.label}
+                  x={x.toFixed(2)}
+                  y={y.toFixed(2)}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize="11"
+                  fontWeight="700"
+                  fill="#ffffff"
+                  style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,0.25)', strokeWidth: 3 }}
+                >
+                  {pct}%
+                </text>
+              );
+            })}
+          </>
         )}
       </svg>
-      <ul className="space-y-1">
+      <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
         {shown.map(e => (
           <li key={e.label} className="flex items-center gap-2 text-sm">
             <span className="inline-block w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: e.color }} />
@@ -508,7 +555,7 @@ function BarRow({ label, value, max, colorClass }: { label: string; value: numbe
   return (
     <div className="flex items-center gap-2 mb-2">
       <span className="w-24 shrink-0 text-sm">{label}</span>
-      <div className="flex-1 bg-slate-100 rounded-full h-4 overflow-hidden">
+      <div className="flex-1 bg-slate-100 dark:bg-slate-700 rounded-full h-4 overflow-hidden">
         <div className={`h-4 rounded-full ${colorClass}`} style={{ width: `${width}%` }} />
       </div>
       <span className="w-12 shrink-0 text-sm text-right font-medium">{value}社</span>
@@ -519,11 +566,11 @@ function BarRow({ label, value, max, colorClass }: { label: string; value: numbe
 // 統計カードコンポーネント
 function StatCard({ title, value, color }: { title: string; value: string | number; color: string }) {
   const colorClasses = {
-    blue: 'bg-blue-50 border-blue-200 text-blue-600',
-    green: 'bg-green-50 border-green-200 text-green-600',
-    emerald: 'bg-emerald-50 border-emerald-200 text-emerald-600',
-    purple: 'bg-purple-50 border-purple-200 text-purple-600',
-    slate: 'bg-slate-50 border-slate-200 text-slate-600',
+    blue: 'bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-950 dark:border-blue-800 dark:text-blue-300',
+    green: 'bg-green-50 border-green-200 text-green-600 dark:bg-green-950 dark:border-green-800 dark:text-green-300',
+    emerald: 'bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300',
+    purple: 'bg-purple-50 border-purple-200 text-purple-600 dark:bg-purple-950 dark:border-purple-800 dark:text-purple-300',
+    slate: 'bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300',
   };
   
   const colorClass = colorClasses[color as keyof typeof colorClasses] || colorClasses.blue;

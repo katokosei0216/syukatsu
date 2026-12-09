@@ -1,8 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Company, SelectionStatus } from '../types';
 import { apiGet } from '../api/client';
 import API from '../api/endpoints';
+
+// フィルターの選択肢（検討中→お見送りの順）
+const filterStatuses: SelectionStatus[] = ['検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'];
+
+// 統計表の列の順番（内定→お見送り）
+const tableStatuses: SelectionStatus[] = ['内定', '最終面接', '二次面接', '一次面接', '書類選考', '応募済み', '検討中', 'お見送り'];
+
+// 文字列が SelectionStatus のどれかかを判定する（select の onChange 用）
+function isSelectionStatus(value: string): value is SelectionStatus {
+  return filterStatuses.some((status) => status === value);
+}
 
 export default function CompaniesPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -10,16 +21,12 @@ export default function CompaniesPage() {
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<SelectionStatus | ''>('');
 
-  useEffect(() => {
-    fetchCompanies();
-  }, [statusFilter]);
-
-  async function fetchCompanies() {
+  const fetchCompanies = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       
-      const params: any = {};
+      const params: Record<string, unknown> = {};
       if (statusFilter) {
         params.status = statusFilter;
       }
@@ -33,7 +40,21 @@ export default function CompaniesPage() {
     } finally {
       setLoading(false);
     }
+  }, [statusFilter]);
+
+  // ステータスフィルターの変更（select の値は文字列なので、型ガードで確認してから入れる）
+  function handleStatusFilterChange(value: string) {
+    if (value === '' || isSelectionStatus(value)) {
+      setStatusFilter(value);
+    }
   }
+
+  // データ取得は useEffect が本来の用途（画面表示時・フィルター変更時に外部からデータを取得する）
+  // のため、set-state-in-effect の警告をここだけ無効化する
+  useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect
+    fetchCompanies();
+  }, [fetchCompanies]);
 
   // 企業ごとの応募数を集計
   function getCompanyStats() {
@@ -45,7 +66,7 @@ export default function CompaniesPage() {
         companyMap.set(key, { 
           count: 0, 
           statuses: {
-            '検討中': 0, '応募済み': 0, '書類選考': 0, 
+            '未活動': 0, '検討中': 0, '応募済み': 0, '書類選考': 0, 
             '一次面接': 0, '二次面接': 0, '最終面接': 0,
             '内定': 0, 'お見送り': 0
           }
@@ -78,7 +99,7 @@ export default function CompaniesPage() {
     return (
       <div className="alert alert-danger">
         {error}
-        <button onClick={fetchCompanies} className="btn btn-sm btn-secondary ml-4">
+        <button type="button" onClick={fetchCompanies} className="btn btn-sm btn-secondary ml-4">
           再試行
         </button>
       </div>
@@ -87,9 +108,9 @@ export default function CompaniesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-2">
         <h2 className="text-xl font-bold">企業別応募状況</h2>
-        <Link to="/" className="btn btn-secondary">
+        <Link to="/" className="btn btn-secondary shrink-0 whitespace-nowrap">
           ← ダッシュボードに戻る
         </Link>
       </div>
@@ -98,16 +119,18 @@ export default function CompaniesPage() {
       <div className="card">
         <div className="card-body">
           <label className="form-label">ステータスでフィルター</label>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as SelectionStatus | '')}
-            className="form-select max-w-xs"
-          >
-            <option value="">すべてのステータス</option>
-            {(['検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'] as SelectionStatus[]).map(status => (
-              <option key={status} value={status}>{status}</option>
-            ))}
-          </select>
+          <div className="max-w-xs">
+            <select
+              value={statusFilter}
+              onChange={(e) => handleStatusFilterChange(e.target.value)}
+              className="form-select"
+            >
+              <option value="">すべてのステータス</option>
+              {filterStatuses.map(status => (
+                <option key={status} value={status}>{status}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -123,7 +146,7 @@ export default function CompaniesPage() {
                 <tr>
                   <th>企業名・職種</th>
                   <th>応募数</th>
-                  {(['内定', '最終面接', '二次面接', '一次面接', '書類選考', '応募済み', '検討中', 'お見送り'] as SelectionStatus[]).map(status => (
+                  {tableStatuses.map(status => (
                     <th key={status} className="text-center">{status}</th>
                   ))}
                 </tr>
@@ -140,10 +163,10 @@ export default function CompaniesPage() {
                     <tr key={stat.key}>
                       <td className="font-medium">{stat.key}</td>
                       <td className="text-center font-semibold">{stat.count}</td>
-                      {(['内定', '最終面接', '二次面接', '一次面接', '書類選考', '応募済み', '検討中', 'お見送り'] as SelectionStatus[]).map(status => (
+                      {tableStatuses.map(status => (
                         <td key={status} className="text-center">
                           {stat.statuses[status] > 0 && (
-                            <span className="px-2 py-1 rounded-full text-xs bg-blue-50">{stat.statuses[status]}</span>
+                            <span className="px-2 py-1 rounded-full text-xs bg-blue-50 dark:bg-blue-900/60 dark:text-blue-200">{stat.statuses[status]}</span>
                           )}
                         </td>
                       ))}
@@ -189,7 +212,7 @@ export default function CompaniesPage() {
                       <td>
                         <Link 
                           to={`/students/${company.student_id}`}
-                          className="text-blue-600 hover:text-blue-800"
+                          className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                         >
                           学生{company.student_id}
                         </Link>
@@ -197,7 +220,7 @@ export default function CompaniesPage() {
                       <td className="font-medium">{company.company_name}</td>
                       <td>{company.job_type}</td>
                       <td>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium status-badge status-badge-${company.status}`}>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium status-badge ${company.status}`}>
                           {company.status}
                         </span>
                       </td>

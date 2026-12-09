@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import type { Student, Company, GuidanceMemo, SelectionMemoWithCompany, GuidanceCategory } from '../types';
 import { GUIDANCE_DEFAULT_CATEGORY } from '../types';
@@ -22,11 +22,7 @@ export default function StudentDetailPage() {
   // 編集モード
   const [editingMemo, setEditingMemo] = useState<GuidanceMemo | null>(null);
 
-  useEffect(() => {
-    fetchStudentData();
-  }, [studentId]);
-
-  async function fetchStudentData() {
+  const fetchStudentData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -57,13 +53,20 @@ export default function StudentDetailPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [studentId]);
+
+  // データ取得は useEffect が本来の用途（画面表示時に外部からデータを取得する）
+  // のため、set-state-in-effect の警告をここだけ無効化する
+  useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect
+    fetchStudentData();
+  }, [fetchStudentData]);
 
   // 新しい指導メモを追加
   async function handleAddMemo(e: React.FormEvent) {
     e.preventDefault();
     
-    if (!studentId || !memoContent) return;
+    if (!studentId || !memoContent.trim()) return;
     
     try {
       const newMemo = await createGuidanceMemo(Number(studentId), {
@@ -96,7 +99,7 @@ export default function StudentDetailPage() {
   async function handleUpdateMemo(e: React.FormEvent) {
     e.preventDefault();
     
-    if (!editingMemo || !memoContent) return;
+    if (!editingMemo || !memoContent.trim()) return;
     
     try {
       const updatedMemo = await updateGuidanceMemo(editingMemo.id, {
@@ -158,7 +161,7 @@ export default function StudentDetailPage() {
     return (
       <div className="alert alert-danger">
         {error}
-        <button onClick={fetchStudentData} className="btn btn-sm btn-secondary ml-4">
+        <button type="button" onClick={fetchStudentData} className="btn btn-sm btn-secondary ml-4">
           再試行
         </button>
       </div>
@@ -234,7 +237,7 @@ export default function StudentDetailPage() {
                       <td className="font-medium">{company.company_name}</td>
                       <td>{company.job_type}</td>
                       <td>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium status-badge status-badge-${company.status}`}>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium status-badge ${company.status}`}>
                           {company.status}
                         </span>
                       </td>
@@ -264,7 +267,7 @@ export default function StudentDetailPage() {
           ) : (
             <div className="space-y-4">
               {selectionMemos.map(memo => (
-                <div key={memo.id} className="border border-gray-200 rounded-lg p-4">
+                <div key={memo.id} className="border border-gray-200 dark:border-slate-700 rounded-lg p-4">
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <p className="font-medium">{memo.company_name}</p>
@@ -359,14 +362,14 @@ export default function StudentDetailPage() {
           ) : (
             <div className="space-y-4">
               {guidanceMemos.map(memo => (
-                <div key={memo.id} className="border border-gray-200 rounded-lg p-4">
+                <div key={memo.id} className="border border-gray-200 dark:border-slate-700 rounded-lg p-4">
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <span className={`px-2 py-1 rounded text-xs font-medium mr-2 ${
-                        memo.category === '履歴書' ? 'bg-blue-100 text-blue-600' :
-                        memo.category === '面接' ? 'bg-green-100 text-green-600' :
-                        memo.category === 'ES' ? 'bg-purple-100 text-purple-600' :
-                        'bg-gray-100 text-gray-600'
+                        memo.category === '履歴書' ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300' :
+                        memo.category === '面接' ? 'bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-300' :
+                        memo.category === 'ES' ? 'bg-purple-100 text-purple-600 dark:bg-purple-900/60 dark:text-purple-300' :
+                        'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
                       }`}>
                         {memo.category}
                       </span>
@@ -376,12 +379,14 @@ export default function StudentDetailPage() {
                     </div>
                     <div className="flex gap-2">
                       <button 
+                        type="button"
                         onClick={() => startEditing(memo)} 
                         className="btn btn-sm btn-secondary text-xs"
                       >
                         編集
                       </button>
                       <button 
+                        type="button"
                         onClick={() => handleDeleteMemo(memo.id)} 
                         className="btn btn-sm btn-danger text-xs"
                       >

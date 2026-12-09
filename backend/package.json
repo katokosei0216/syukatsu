@@ -1,5 +1,5 @@
 {
-  "name": "teacher-app-backend",
+  "name": "syukatsu-backend",
   "version": "1.0.0",
   "description": "教員側バックエンド - Express API",
   "main": "dist/server.js",

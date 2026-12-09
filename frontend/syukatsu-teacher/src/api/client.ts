@@ -15,7 +15,7 @@ const apiClient: AxiosInstance = axios.create({
 // インターセプター - エラー処理
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiResponse<any>>) => {
+  (error: AxiosError<ApiResponse<unknown>>) => {
     if (error.response) {
       // サーバーからのエラー応答
       console.error('API Error:', error.response.data);
@@ -33,7 +33,7 @@ apiClient.interceptors.response.use(
 );
 
 // ヘルパー関数 - GETリクエスト
-export async function apiGet<T>(url: string, params?: any): Promise<T> {
+export async function apiGet<T>(url: string, params?: Record<string, unknown>): Promise<T> {
   const response = await apiClient.get<ApiResponse<T>>(url, { params });
   if (response.data.success && response.data.data) {
     return response.data.data;
@@ -42,7 +42,7 @@ export async function apiGet<T>(url: string, params?: any): Promise<T> {
 }
 
 // ヘルパー関数 - POSTリクエスト
-export async function apiPost<T>(url: string, data?: any): Promise<T> {
+export async function apiPost<T>(url: string, data?: unknown): Promise<T> {
   const response = await apiClient.post<ApiResponse<T>>(url, data);
   if (response.data.success && response.data.data) {
     return response.data.data;
@@ -51,7 +51,7 @@ export async function apiPost<T>(url: string, data?: any): Promise<T> {
 }
 
 // ヘルパー関数 - PUTリクエスト
-export async function apiPut<T>(url: string, data?: any): Promise<T> {
+export async function apiPut<T>(url: string, data?: unknown): Promise<T> {
   const response = await apiClient.put<ApiResponse<T>>(url, data);
   if (response.data.success && response.data.data) {
     return response.data.data;
