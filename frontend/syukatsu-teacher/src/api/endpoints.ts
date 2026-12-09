@@ -22,8 +22,8 @@ const STUDENTS = {
 const GUIDANCE = {
   LIST: (studentId: number) => `/students/${studentId}/guidance-memos`,
   CREATE: (studentId: number) => `/students/${studentId}/guidance-memos`,
-  UPDATE: (memoId: number) => `/guidance-memos/${memoId}`,
-  DELETE: (memoId: number) => `/guidance-memos/${memoId}`,
+  UPDATE: (memoId: number) => `/students/guidance-memos/${memoId}`,
+  DELETE: (memoId: number) => `/students/guidance-memos/${memoId}`,
 };
 
 // Company関連
