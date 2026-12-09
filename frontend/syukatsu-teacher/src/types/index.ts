@@ -74,6 +74,29 @@ export interface GuidanceMemo {
   created_at: string; // datetime
 }
 
+// ログイン（認証）関連
+export type UserRole = 'teacher' | 'student';
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  name: string;
+  role: UserRole;
+  student_id: number | null;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+// POST /api/auth/login が返す形（ApiResponse の data の中身）
+// バックエンド担当へ：成功時は { success: true, data: { token, user } } を返すこと
+export interface LoginResponse {
+  token: string;
+  user: AuthUser;
+}
+
 // APIレスポンス型
 export interface ApiResponse<T> {
   success: boolean;

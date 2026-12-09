@@ -26,6 +26,12 @@ const GUIDANCE = {
   DELETE: (memoId: number) => `/guidance-memos/${memoId}`,
 };
 
+// 認証関連
+const AUTH = {
+  LOGIN: '/auth/login',
+  ME: '/auth/me',
+};
+
 // Company関連
 const COMPANIES = {
   LIST: '/companies',
@@ -46,6 +52,7 @@ export const API = {
   GUIDANCE,
   COMPANIES,
   EXPORT,
+  AUTH,
 };
 
 export default API;
