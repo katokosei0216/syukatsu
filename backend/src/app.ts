@@ -44,7 +44,7 @@ app.get('/api/health', (req: Request, res: Response) => {
 });
 
 // 404ハンドラー
-app.use((req: Request, res: Response, next: NextFunction) => {
+app.use((req: Request, res: Response) => {
   res.status(404).json({
     success: false,
     error: 'Not Found',
@@ -53,7 +53,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 // エラーハンドラー
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
   console.error('Error:', err);
   res.status(500).json({
     success: false,

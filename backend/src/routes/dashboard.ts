@@ -95,7 +95,7 @@ router.get('/students', async (req: Request, res: Response) => {
     const { status, search } = req.query;
     
     let whereClause = 'WHERE 1=1';
-    const params: any[] = [];
+    const params: unknown[] = [];
     
     // ステータスフィルター
     if (status) {

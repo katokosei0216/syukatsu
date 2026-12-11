@@ -11,7 +11,7 @@ router.get('/csv', async (req: Request, res: Response) => {
     // フィルターがあれば適用
     const { status, search } = req.query;
     let whereClause = 'WHERE 1=1';
-    const params: any[] = [];
+    const params: unknown[] = [];
     
     if (status) {
       whereClause += ' AND EXISTS (SELECT 1 FROM companies c WHERE c.student_id = s.id AND c.status = ?)';
