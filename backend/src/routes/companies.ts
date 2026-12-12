@@ -1,6 +1,5 @@
 import { Router, Request, Response } from 'express';
 import { getDatabase } from '../config/db.config';
-import { Company } from '../types';
 
 const router = Router();
 
@@ -21,7 +20,7 @@ router.get('/', async (req: Request, res: Response) => {
       FROM companies c
       JOIN students s ON c.student_id = s.id
     `;
-    const params: any[] = [];
+    const params: unknown[] = [];
     
     if (status) {
       query += ' WHERE c.status = ?';
