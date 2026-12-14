@@ -8,8 +8,9 @@
 - ログイン機能の設計はこの通りで決まった。
 - **今回はバックエンドの実装はしない。設計だけ決めて残す。**
   - users テーブルの追加、ログインAPI、JWTの発行・確認は今回は作らない。
-  - フロントのログインページも今回は作らない。
   - バックエンドの実装はあとでやる（バックエンド担当と相談して決める）。
+- フロントの教員側ログインページは 2026-12-09 に実装した（バックエンドのログインAPIができたら、そのまま動く）。
+  - users テーブルはバックエンド担当に作ってもらった（app.db に追加済み）。
 
 ## 方式
 
@@ -48,6 +49,15 @@
   - 公開：/api/health、POST /api/auth/login
 - トークンの期限：24時間
 - トークンの保存場所：localStorage
+
+### フロントが期待する返り値の形（2026-12-09 追加。教員側ログインページの実装にあわせて）
+
+- POST /api/auth/login（リクエスト：`{ email, password }`）
+  - 成功：`{ success: true, data: { token, user } }`（token は JWT。user は `{ id, email, name, role, student_id }`）
+  - 失敗（メールかパスワードが違う）：401 で `{ success: false, error: "…" }`
+- GET /api/auth/me
+  - 成功：`{ success: true, data: { user } }`（user は上と同じ形）
+- フロントはトークンを localStorage（キー `syukatsu-token`）に保存し、APIを呼ぶときに `Authorization: Bearer <token>` を付ける。401 が返ってきたらトークンを消して /login に飛ばす。
 
 ## フロント（教員側、相棒の仕事）
 

@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, type AxiosError } from 'axios';
 import type { ApiResponse } from '../types';
+import { getToken, clearAuth } from '../auth/tokenStorage';
 
 // APIクライアントのベースURL
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
@@ -12,10 +13,28 @@ const apiClient: AxiosInstance = axios.create({
   },
 });
 
+// インターセプター - リクエストにトークンを付ける
+apiClient.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 // インターセプター - エラー処理
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiResponse<unknown>>) => {
+    if (error.response?.status === 401) {
+      // トークンが無効・期限切れ。保存した認証情報を消してログインページへ。
+      // すでにログインページにいるときは遷移しない（パスワード間違いの
+      // エラーメッセージを消さないため）。
+      clearAuth();
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
     if (error.response) {
       // サーバーからのエラー応答
       console.error('API Error:', error.response.data);

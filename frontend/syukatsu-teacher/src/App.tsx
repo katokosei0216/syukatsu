@@ -1,12 +1,58 @@
-import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import DashboardPage from './pages/DashboardPage';
 import StudentDetailPage from './pages/StudentDetailPage';
 import CompaniesPage from './pages/CompaniesPage';
+import LoginPage from './pages/LoginPage';
+import { AuthProvider } from './auth/AuthProvider';
+import { useAuth } from './auth/useAuth';
 
 type Theme = 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'syukatsu-theme';
+
+// 教員専用ページの保護：ログインしてないと /login へ、
+// 生徒の role で開いたら「教員専用です」を出す
+function RequireTeacher({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (user.role !== 'teacher') {
+    return (
+      <div className="card">
+        <div className="card-body">
+          <p>教員専用です</p>
+          <p>このページは教員アカウントでログインしてください。</p>
+        </div>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
+
+// ヘッダーのユーザー表示とログアウトボタン（ログイン中だけ出す）
+function UserMenu() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  if (!user) return null;
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+  return (
+    <>
+      <span className="shrink-0 text-sm text-white">{user.name}</span>
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
+      >
+        ログアウト
+      </button>
+    </>
+  );
+}
 
 // 初期テーマ：localStorage の保存があればそれを使い、なければ OS の設定を見る
 function getInitialTheme(): Theme {
@@ -71,34 +117,40 @@ function App() {
   };
 
   return (
-    <BrowserRouter>
-      <div className="app">
-        <header className="header flex items-center justify-between gap-4">
-          <h1>就活サポートシステム - 教員側</h1>
-          <button
-            type="button"
-            onClick={handleThemeToggle}
-            className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
-            aria-label={theme === 'dark' ? 'ライトモードにする' : 'ダークモードにする'}
-          >
-            {theme === 'dark' ? 'ライトモード' : 'ダークモード'}
-          </button>
-        </header>
+    <AuthProvider>
+      <BrowserRouter>
+        <div className="app">
+          <header className="header flex items-center justify-between gap-4">
+            <h1>就活サポートシステム - 教員側</h1>
+            <div className="flex items-center gap-2">
+              <UserMenu />
+              <button
+                type="button"
+                onClick={handleThemeToggle}
+                className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
+                aria-label={theme === 'dark' ? 'ライトモードにする' : 'ダークモードにする'}
+              >
+                {theme === 'dark' ? 'ライトモード' : 'ダークモード'}
+              </button>
+            </div>
+          </header>
 
-        <main className="main-content">
-          <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/students/:studentId" element={<StudentDetailPage />} />
-            <Route path="/companies" element={<CompaniesPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
+          <main className="main-content">
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/" element={<RequireTeacher><DashboardPage /></RequireTeacher>} />
+              <Route path="/students/:studentId" element={<RequireTeacher><StudentDetailPage /></RequireTeacher>} />
+              <Route path="/companies" element={<RequireTeacher><CompaniesPage /></RequireTeacher>} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
 
-        <footer className="footer">
-          <p>© 2026 就活サポートシステム</p>
-        </footer>
-      </div>
-    </BrowserRouter>
+          <footer className="footer">
+            <p>© 2026 就活サポートシステム</p>
+          </footer>
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 
