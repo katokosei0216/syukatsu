@@ -119,6 +119,12 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
+// PUT /api/auth/password のリクエスト（ユーザーIDはトークンから取る）
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 // APIレスポンス型
 export interface ApiResponse<T> {
   success: boolean;

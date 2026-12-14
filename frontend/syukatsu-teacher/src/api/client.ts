@@ -26,7 +26,13 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiResponse<unknown>>) => {
-    if (error.response?.status === 401) {
+    // パスワード変更で現在のパスワードを間違えたときの401は、
+    // トークンが無効なわけではないので、ログアウト扱いにしない
+    // （エラーメッセージを画面に出すため）
+    const isWrongCurrentPassword =
+      (error.config?.url ?? '').includes('/auth/password')
+      && error.response?.data?.error === '現在のパスワードが違います';
+    if (error.response?.status === 401 && !isWrongCurrentPassword) {
       // トークンが無効・期限切れ。保存した認証情報を消してログインページへ。
       // すでにログインページにいるときは遷移しない（パスワード間違いの
       // エラーメッセージを消さないため）。
