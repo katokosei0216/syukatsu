@@ -1,6 +1,5 @@
 import { Router, Request, Response } from 'express';
 import { getDatabase } from '../config/db.config';
-import { Student, Company, GuidanceMemo, SelectionMemo } from '../types';
 
 const router = Router();
 

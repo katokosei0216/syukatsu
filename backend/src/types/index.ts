@@ -74,6 +74,51 @@ export interface GuidanceMemo {
   created_at: string; // datetime
 }
 
+// ログイン用（JWT + bcrypt + users テーブル）
+
+export type UserRole = 'teacher' | 'student';
+
+// users テーブルの1行（password_hash は API の返り値には含めない）
+export interface User {
+  id: number;
+  email: string;
+  password_hash: string;
+  role: UserRole;
+  name: string;
+  student_id: number | null;
+  created_at: string;
+}
+
+// フロントに返すユーザー情報（password_hash なし）
+export interface AuthUser {
+  id: number;
+  email: string;
+  name: string;
+  role: UserRole;
+  student_id: number | null;
+}
+
+// JWT の中身
+export interface AuthPayload {
+  id: number;
+  email: string;
+  name: string;
+  role: UserRole;
+  student_id: number | null;
+}
+
+// POST /api/auth/login のリクエスト
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+// POST /api/auth/login の返り値（data の中身）
+export interface LoginResponse {
+  token: string;
+  user: AuthUser;
+}
+
 // APIレスポンス型
 export interface ApiResponse<T> {
   success: boolean;
