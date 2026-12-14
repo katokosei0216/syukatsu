@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import bcrypt from 'bcrypt';
 import { getDatabase } from '../config/db.config';
-import type { AuthUser, LoginRequest, User } from '../types';
+import type { AuthUser, ChangePasswordRequest, LoginRequest, User } from '../types';
 import { authenticateToken, signToken, type AuthRequest } from '../middleware/auth';
 
 const router = Router();
@@ -77,6 +77,60 @@ router.get('/me', authenticateToken, (req: AuthRequest, res: Response) => {
       } satisfies AuthUser,
     },
   });
+});
+
+// PUT /api/auth/password（ログイン必須）
+// 自分のパスワードを変更する。ユーザーIDはトークンから取り、
+// body のIDは使わない（他人のパスワードを変えられないようにするため）。
+// 成功：{ success: true, data: { message: 'パスワードを変更しました' } }
+// 現在のパスワードが違う：401／新しいパスワードが短い・現在と同じ：400
+router.put('/password', authenticateToken, async (req: AuthRequest, res: Response) => {
+  if (!req.user) {
+    res.status(401).json({ success: false, error: 'ログインが必要です' });
+    return;
+  }
+
+  const { currentPassword, newPassword } = (req.body ?? {}) as Partial<ChangePasswordRequest>;
+
+  if (typeof currentPassword !== 'string' || !currentPassword
+    || typeof newPassword !== 'string' || !newPassword) {
+    res.status(400).json({ success: false, error: '現在のパスワードと新しいパスワードを入力してください' });
+    return;
+  }
+  if (newPassword.length < 8) {
+    res.status(400).json({ success: false, error: '新しいパスワードは8文字以上にしてください' });
+    return;
+  }
+  if (newPassword === currentPassword) {
+    res.status(400).json({ success: false, error: '新しいパスワードは現在のパスワードと違うものにしてください' });
+    return;
+  }
+
+  try {
+    const db = await getDatabase();
+    const user = await db.get<User>(
+      'SELECT id, email, password_hash, role, name, student_id, created_at FROM users WHERE id = ?',
+      [req.user.id],
+    );
+    if (!user) {
+      res.status(401).json({ success: false, error: 'ログインが必要です' });
+      return;
+    }
+
+    const ok = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!ok) {
+      res.status(401).json({ success: false, error: '現在のパスワードが違います' });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, user.id]);
+    res.json({ success: true, data: { message: 'パスワードを変更しました' } });
+  } catch (err) {
+    // パスワード自体はログに出さない
+    console.error('Change password error:', err);
+    res.status(500).json({ success: false, error: 'パスワード変更中にエラーが起きました' });
+  }
 });
 
 // POST /api/auth/register は作らない。

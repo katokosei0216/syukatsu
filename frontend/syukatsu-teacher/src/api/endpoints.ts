@@ -30,6 +30,7 @@ const GUIDANCE = {
 const AUTH = {
   LOGIN: '/auth/login',
   ME: '/auth/me',
+  CHANGE_PASSWORD: '/auth/password',
 };
 
 // Company関連

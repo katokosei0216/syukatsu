@@ -97,6 +97,17 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
+// PUT /api/auth/password のリクエスト
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+// PUT /api/auth/password が返す形（ApiResponse の data の中身）
+export interface ChangePasswordResponse {
+  message: string;
+}
+
 // APIレスポンス型
 export interface ApiResponse<T> {
   success: boolean;
