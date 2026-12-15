@@ -22,6 +22,9 @@ export default function StudentDetailPage() {
   // 編集モード
   const [editingMemo, setEditingMemo] = useState<GuidanceMemo | null>(null);
 
+  // タイムラインの絞り込み
+  const [timelineFilter, setTimelineFilter] = useState<'all' | 'selection' | 'guidance'>('all');
+
   const fetchStudentData = useCallback(async () => {
     try {
       setLoading(true);
@@ -147,6 +150,17 @@ export default function StudentDetailPage() {
     setEditingMemo(null);
   }
 
+  // 選考メモと指導メモを時系列（新しい順）に1本に統合する
+  type TimelineItem =
+    | { kind: 'selection'; id: number; created_at: string; memo: SelectionMemoWithCompany }
+    | { kind: 'guidance'; id: number; created_at: string; memo: GuidanceMemo };
+  const timelineItems: TimelineItem[] = [
+    ...selectionMemos.map((memo): TimelineItem => ({ kind: 'selection', id: memo.id, created_at: memo.created_at, memo })),
+    ...guidanceMemos.map((memo): TimelineItem => ({ kind: 'guidance', id: memo.id, created_at: memo.created_at, memo })),
+  ]
+    .filter((item) => timelineFilter === 'all' || item.kind === timelineFilter)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
+
   // 画面遷移
   if (loading) {
     return (
@@ -251,6 +265,92 @@ export default function StudentDetailPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 選考タイムライン（選考メモと指導メモを時系列に統合） */}
+      <div className="card">
+        <div className="card-header">
+          <h3 className="card-title">タイムライン</h3>
+        </div>
+        <div className="card-body">
+          <div className="flex flex-wrap gap-2 mb-4">
+            <button
+              type="button"
+              onClick={() => setTimelineFilter('all')}
+              className={timelineFilter === 'all' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+            >
+              全部
+            </button>
+            <button
+              type="button"
+              onClick={() => setTimelineFilter('selection')}
+              className={timelineFilter === 'selection' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+            >
+              選考メモのみ
+            </button>
+            <button
+              type="button"
+              onClick={() => setTimelineFilter('guidance')}
+              className={timelineFilter === 'guidance' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+            >
+              指導メモのみ
+            </button>
+          </div>
+          {timelineItems.length === 0 ? (
+            <p className="text-muted">表示するメモがありません</p>
+          ) : (
+            <div className="space-y-4">
+              {timelineItems.map(item => (
+                <div
+                  key={`${item.kind}-${item.id}`}
+                  className="border border-gray-200 dark:border-slate-700 rounded-lg p-4"
+                >
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    {item.kind === 'selection' ? (
+                      <>
+                        <span className="px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300">
+                          選考メモ
+                        </span>
+                        <span className="font-medium">{item.memo.company_name}</span>
+                        {item.memo.company_status && (
+                          <span className="text-sm text-muted">{item.memo.company_status}</span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span className="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-300">
+                          指導メモ
+                        </span>
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${
+                          item.memo.category === '履歴書' ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300' :
+                          item.memo.category === '面接' ? 'bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-300' :
+                          item.memo.category === 'ES' ? 'bg-purple-100 text-purple-600 dark:bg-purple-900/60 dark:text-purple-300' :
+                          'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
+                        }`}>
+                          {item.memo.category}
+                        </span>
+                      </>
+                    )}
+                    <span className="text-sm text-muted ml-auto">
+                      {new Date(item.created_at).toLocaleDateString('ja-JP')}
+                    </span>
+                  </div>
+                  <p className="mb-2 whitespace-pre-wrap">{item.memo.memo}</p>
+                  {item.kind === 'selection' && item.memo.next_selection_date && (
+                    <p className="text-sm text-muted">
+                      次回選考日: {item.memo.next_selection_date}
+                    </p>
+                  )}
+                  {item.kind === 'guidance' && item.memo.next_guidance_date && (
+                    <p className="text-sm text-muted">
+                      次回指導日: {item.memo.next_guidance_date}
+                    </p>
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </div>

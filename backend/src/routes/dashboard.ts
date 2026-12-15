@@ -290,4 +290,72 @@ router.get('/upcoming', async (req: Request, res: Response) => {
   }
 });
 
+// 次回指導日アラート（ダッシュボード用）
+// next_guidance_date: その学生の次回指導日のうち最も近い（期限切れは最も古い）もの
+// days_until: 次回指導日までの日数（カレンダー日数。今日なら0、期限切れは負）
+export interface GuidanceUpcoming {
+  student_id: number;
+  student_name: string;
+  category: string;
+  next_guidance_date: string;
+  days_until: number;
+}
+
+// 次回指導日が近い学生の一覧を取得
+// 期限切れ（昨日以前）または今後 UPCOMING_DAYS 日以内（今日を含む）に
+// 次回指導日がある学生を、日付の近い順（期限切れが先）に出す。
+// 1人の学生に複数ある場合は最も近い（期限切れは最も古い）1件だけを出す。
+router.get('/guidance-upcoming', async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+
+    // 日付はカレンダー日数で判定する（時刻は切り捨てる、ローカル日付）
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const formatDate = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const toDate = new Date(today);
+    toDate.setDate(toDate.getDate() + UPCOMING_DAYS);
+    const to = formatDate(toDate);
+
+    // 期限切れも含めるため下限は付けない。日付形式（YYYY-MM-DD）でない値は除く
+    const rows = await db.all(`
+      SELECT s.id AS student_id, s.name AS student_name,
+        gm.category, gm.next_guidance_date
+      FROM guidance_memos gm
+      JOIN students s ON gm.student_id = s.id
+      WHERE gm.next_guidance_date <> ''
+        AND gm.next_guidance_date <= ?
+        AND gm.next_guidance_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+      ORDER BY gm.next_guidance_date ASC, s.id ASC, gm.id ASC
+    `, to);
+
+    const upcoming: GuidanceUpcoming[] = [];
+    const seenStudents = new Set<number>();
+    for (const row of rows as Omit<GuidanceUpcoming, 'days_until'>[]) {
+      // 1人の学生につき最も近い1件だけ（並び順の先頭がそれ）
+      if (seenStudents.has(row.student_id)) continue;
+      const [y, m, d] = row.next_guidance_date.split('-').map(Number);
+      const guidanceDay = new Date(y, m - 1, d);
+      // 実在しない日付（2月31日など）は出さない
+      if (guidanceDay.getFullYear() !== y || guidanceDay.getMonth() !== m - 1 || guidanceDay.getDate() !== d) continue;
+      const daysUntil = Math.round((guidanceDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      if (!Number.isFinite(daysUntil) || daysUntil > UPCOMING_DAYS) continue;
+      seenStudents.add(row.student_id);
+      upcoming.push({ ...row, days_until: daysUntil });
+    }
+
+    // 日付の近い順（期限切れが先）
+    upcoming.sort((a, b) => a.days_until - b.days_until || a.student_id - b.student_id);
+
+    res.json({ success: true, data: upcoming });
+  } catch (error) {
+    console.error('Dashboard guidance-upcoming error:', error);
+    res.status(500).json({
+      success: false,
+      error: '次回指導日の取得に失敗しました'
+    });
+  }
+});
+
 export default router;

@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { StudentDashboardData, DashboardStats, DashboardFilter, SelectionStatus, StalledStudent } from '../types';
 import { STALLED_DAYS } from '../types';
-import { getDashboardStats, getDashboardStudents, getStalledStudents, getUpcomingSelections, UPCOMING_DAYS } from '../api/dashboardApi';
-import type { UpcomingSelection } from '../api/dashboardApi';
+import { getDashboardStats, getDashboardStudents, getStalledStudents, getUpcomingSelections, getGuidanceUpcoming, UPCOMING_DAYS } from '../api/dashboardApi';
+import type { UpcomingSelection, GuidanceUpcoming } from '../api/dashboardApi';
 import { downloadCSV } from '../api/exportApi';
+import { importStudentsCsv } from '../api/studentsApi';
+import type { ImportStudentsResult } from '../api/studentsApi';
 
 const statusOrder: SelectionStatus[] = [
   '未活動', '検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'
@@ -33,6 +35,12 @@ export default function DashboardPage() {
   const [students, setStudents] = useState<StudentDashboardData[]>([]);
   const [stalledStudents, setStalledStudents] = useState<StalledStudent[]>([]);
   const [upcomingSelections, setUpcomingSelections] = useState<UpcomingSelection[]>([]);
+  const [guidanceUpcoming, setGuidanceUpcoming] = useState<GuidanceUpcoming[]>([]);
+  // 学生名簿CSVインポート
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<ImportStudentsResult | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<SelectionStatus | ''>('');
@@ -73,6 +81,10 @@ export default function DashboardPage() {
       // 直近の選考一覧取得
       const upcomingData = await getUpcomingSelections();
       setUpcomingSelections(upcomingData);
+
+      // 次回指導日が期限切れ・直近の学生一覧取得
+      const guidanceData = await getGuidanceUpcoming();
+      setGuidanceUpcoming(guidanceData);
       
     } catch (err) {
       setError('データの取得に失敗しました');
@@ -92,6 +104,29 @@ export default function DashboardPage() {
   // CSVダウンロード
   function handleDownloadCSV() {
     downloadCSV({ status: filter || undefined, search: search || undefined });
+  }
+
+  // 学生名簿CSVインポート
+  async function handleImportCsv() {
+    if (!importFile || importing) return;
+    try {
+      setImporting(true);
+      setImportResult(null);
+      setImportError(null);
+      const csv = await importFile.text();
+      const result = await importStudentsCsv(csv);
+      setImportResult(result);
+      setImportFile(null);
+      // 取り込み後に学生一覧・統計を更新する
+      await fetchData();
+    } catch (err) {
+      const serverError = (err as { response?: { data?: { error?: string } } })
+        .response?.data?.error;
+      setImportError(serverError || 'CSVの取り込みに失敗しました');
+      console.error('CSV import error:', err);
+    } finally {
+      setImporting(false);
+    }
   }
 
   // ステータスフィルターの変更（select の値は文字列なので、型ガードで確認してから入れる）
@@ -134,6 +169,18 @@ export default function DashboardPage() {
       );
     }
     return <span className="text-sm">あと{daysUntil}日</span>;
+  }
+
+  // 次回指導日までの表示（期限切れは赤、今日・明日は目立たせる）
+  function GuidanceDaysBadge({ daysUntil }: { daysUntil: number }) {
+    if (daysUntil < 0) {
+      return (
+        <span className="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
+          {-daysUntil}日過ぎています
+        </span>
+      );
+    }
+    return <DaysUntilBadge daysUntil={daysUntil} />;
   }
 
   // YYYY-MM-DD を YYYY/MM/DD 表示にする（タイムゾーンで日付がずれないよう文字列のまま組み立てる）
@@ -411,6 +458,52 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* 次回指導日 */}
+      <div className="card">
+        <div className="card-header">
+          <h3 className="card-title">次回指導日（期限切れ・{UPCOMING_DAYS}日以内）({guidanceUpcoming.length}件)</h3>
+        </div>
+        <div className="card-body">
+          {guidanceUpcoming.length === 0 ? (
+            <p className="text-muted">期限切れ・直近{UPCOMING_DAYS}日以内に次回指導日はありません</p>
+          ) : (
+            <div className="table-container">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>学生名</th>
+                    <th>カテゴリ</th>
+                    <th>次回指導日</th>
+                    <th>残り日数</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {guidanceUpcoming.map(guidance => (
+                    <tr key={guidance.student_id}>
+                      <td className="font-medium">
+                        <Link
+                          to={`/students/${guidance.student_id}`}
+                          className="text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
+                        >
+                          {guidance.student_name}
+                        </Link>
+                      </td>
+                      <td>{guidance.category}</td>
+                      <td className="text-sm text-muted">
+                        {formatSelectionDate(guidance.next_guidance_date)}
+                      </td>
+                      <td>
+                        <GuidanceDaysBadge daysUntil={guidance.days_until} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* 停滞している学生 */}
       <div className="card">
         <div className="card-header">
@@ -452,6 +545,52 @@ export default function DashboardPage() {
               </table>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* 学生名簿CSVインポート */}
+      <div className="card">
+        <div className="card-header">
+          <h3 className="card-title">学生名簿CSVインポート</h3>
+        </div>
+        <div className="card-body space-y-4">
+          <p className="text-sm text-muted">
+            1行目に「学生名」の列があるCSVを取り込みます（CSVエクスポートしたファイルもそのまま使えます）。
+            すでに同じ名前の学生がいる場合は重複としてスキップします。
+          </p>
+          <pre className="text-sm bg-slate-100 dark:bg-slate-800 rounded-lg p-3 overflow-x-auto">{'学生名\n山田 太郎\n佐藤 花子'}</pre>
+          {importResult && (
+            <div className="alert alert-success">
+              取り込みました：追加 {importResult.added} 件、重複スキップ {importResult.skippedDuplicates} 件
+              {importResult.errors.length > 0 && (
+                <span>、エラー {importResult.errors.length} 件（{importResult.errors.map(e => `${e.row}行目`).join('、')}）</span>
+              )}
+            </div>
+          )}
+          {importError && (
+            <div className="alert alert-danger">{importError}</div>
+          )}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              aria-label="学生名簿CSVファイルを選択"
+              onChange={(e) => {
+                setImportFile(e.target.files?.[0] ?? null);
+                setImportResult(null);
+                setImportError(null);
+              }}
+              className="form-input"
+            />
+            <button
+              type="button"
+              onClick={handleImportCsv}
+              disabled={!importFile || importing}
+              className="btn btn-primary shrink-0 whitespace-nowrap disabled:opacity-50"
+            >
+              {importing ? '取り込み中...' : '📥 CSVを取り込む'}
+            </button>
+          </div>
         </div>
       </div>
 

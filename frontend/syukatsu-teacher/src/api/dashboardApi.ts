@@ -37,3 +37,18 @@ export interface UpcomingSelection {
 export async function getUpcomingSelections(): Promise<UpcomingSelection[]> {
   return apiGet<UpcomingSelection[]>('/dashboard/upcoming');
 }
+
+// 次回指導日アラート（ダッシュボード用）
+// days_until: 次回指導日までの日数（カレンダー日数。今日なら0、期限切れは負）
+export interface GuidanceUpcoming {
+  student_id: number;
+  student_name: string;
+  category: string;
+  next_guidance_date: string;
+  days_until: number;
+}
+
+// 次回指導日が期限切れ・直近の学生の一覧を取得
+export async function getGuidanceUpcoming(): Promise<GuidanceUpcoming[]> {
+  return apiGet<GuidanceUpcoming[]>('/dashboard/guidance-upcoming');
+}
