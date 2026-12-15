@@ -27,7 +27,7 @@ function StudentLoginPage() {
   // （復元できたら下の判定で生徒用トップへ進む）
   if (authLoading) {
     return (
-      <div className="card" style={{ maxWidth: 420, margin: '48px auto' }}>
+      <div className="card mx-auto my-4 w-full sm:my-12" style={{ maxWidth: 420 }}>
         <div className="card-header">
           <h2 className="card-title">生徒ログイン</h2>
         </div>
@@ -85,7 +85,7 @@ function StudentLoginPage() {
   };
 
   return (
-    <div className="card" style={{ maxWidth: 420, margin: '48px auto' }}>
+    <div className="card mx-auto my-4 w-full sm:my-12" style={{ maxWidth: 420 }}>
       <div className="card-header">
         <h2 className="card-title">生徒ログイン</h2>
       </div>

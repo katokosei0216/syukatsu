@@ -47,7 +47,7 @@ export function TeacherLoginPage() {
   };
 
   return (
-    <div className="card" style={{ maxWidth: 420, margin: '48px auto' }}>
+    <div className="card mx-auto my-4 w-full sm:my-12" style={{ maxWidth: 420 }}>
       <div className="card-header">
         <h2 className="card-title">教員ログイン</h2>
       </div>

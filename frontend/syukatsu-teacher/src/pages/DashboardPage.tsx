@@ -263,7 +263,7 @@ export default function DashboardPage() {
 
       {/* 統計情報 */}
       {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <StatCard
             title="総学生数"
             value={stats.totalStudents}
