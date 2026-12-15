@@ -46,7 +46,12 @@ function HeaderTitle() {
     ? '教員側'
     : null;
 
-  return <h1>就活サポートシステム{side ? ` - ${side}` : ''}</h1>;
+  return (
+    <h1 className="shrink-0 whitespace-nowrap">
+      <span className="sm:hidden">就活サポート{side ? `・${side.replace('側', '')}` : ''}</span>
+      <span className="hidden sm:inline">就活サポートシステム{side ? ` - ${side}` : ''}</span>
+    </h1>
+  );
 }
 
 // ヘッダーのユーザー表示とログアウトボタン（ログイン中だけ出す）
@@ -60,25 +65,25 @@ function UserMenu() {
   };
   return (
     <>
-      <span className="min-w-0 max-w-24 truncate text-xs text-white sm:max-w-none sm:text-sm">{user.name}</span>
+      <span className="hidden min-w-0 truncate text-white sm:inline sm:max-w-none sm:text-sm">{user.name}</span>
       {user.role === 'teacher' && (
         <Link
           to="/accounts"
-          className="whitespace-nowrap rounded-md border border-white/60 px-2 py-2 text-xs sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
+          className="shrink-0 whitespace-nowrap rounded-md border border-white/60 px-1.5 py-2 text-[11px] sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
         >
-          アカウント管理
+          <span className="sm:hidden">アカウント</span><span className="hidden sm:inline">アカウント管理</span>
         </Link>
       )}
       <Link
         to="/change-password"
-        className="whitespace-nowrap rounded-md border border-white/60 px-2 py-2 text-xs sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
+        className="shrink-0 whitespace-nowrap rounded-md border border-white/60 px-1.5 py-2 text-[11px] sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
       >
-        パスワード変更
+        <span className="sm:hidden">パスワード</span><span className="hidden sm:inline">パスワード変更</span>
       </Link>
       <button
         type="button"
         onClick={handleLogout}
-        className="whitespace-nowrap rounded-md border border-white/60 px-2 py-2 text-xs sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
+        className="shrink-0 whitespace-nowrap rounded-md border border-white/60 px-1.5 py-2 text-[11px] sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
       >
         ログアウト
       </button>
@@ -152,17 +157,17 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <div className="app">
-          <header className="header flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <header className="header flex flex-nowrap items-center justify-between gap-2 sm:gap-3">
             <HeaderTitle />
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+            <div className="header-nav flex min-w-0 flex-nowrap items-center justify-end gap-1.5 overflow-x-auto sm:gap-2">
               <UserMenu />
               <button
                 type="button"
                 onClick={handleThemeToggle}
-                className="whitespace-nowrap rounded-md border border-white/60 px-2 py-2 text-xs sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
+                className="shrink-0 whitespace-nowrap rounded-md border border-white/60 px-1.5 py-2 text-[11px] sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
                 aria-label={theme === 'dark' ? 'ライトモードにする' : 'ダークモードにする'}
               >
-                {theme === 'dark' ? 'ライトモード' : 'ダークモード'}
+                <span className="sm:hidden">{theme === 'dark' ? 'ライト' : 'ダーク'}</span><span className="hidden sm:inline">{theme === 'dark' ? 'ライトモード' : 'ダークモード'}</span>
               </button>
             </div>
           </header>
