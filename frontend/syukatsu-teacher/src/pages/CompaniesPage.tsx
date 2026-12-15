@@ -208,7 +208,7 @@ export default function CompaniesPage() {
                           to={`/students/${company.student_id}`}
                           className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                         >
-                          学生{company.student_id}
+                          {company.student_name ?? `学生${company.student_id}`}
                         </Link>
                       </td>
                       <td className="font-medium">{company.company_name}</td>

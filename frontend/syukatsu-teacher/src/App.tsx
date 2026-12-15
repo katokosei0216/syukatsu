@@ -47,7 +47,7 @@ function HeaderTitle() {
     : null;
 
   return (
-    <h1 className="shrink-0 whitespace-nowrap">
+    <h1 className="min-w-0 truncate whitespace-nowrap">
       <span className="sm:hidden">就活サポート{side ? `・${side.replace('側', '')}` : ''}</span>
       <span className="hidden sm:inline">就活サポートシステム{side ? ` - ${side}` : ''}</span>
     </h1>
@@ -65,7 +65,15 @@ function UserMenu() {
   };
   return (
     <>
-      <span className="hidden min-w-0 truncate text-white sm:inline sm:max-w-none sm:text-sm">{user.name}</span>
+      <span className="hidden min-w-0 max-w-[8rem] truncate text-white sm:inline sm:text-sm">{user.name}</span>
+      {user.role === 'teacher' && (
+        <Link
+          to="/companies"
+          className="shrink-0 whitespace-nowrap rounded-md border border-white/60 px-1.5 py-2 text-[11px] sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
+        >
+          <span className="sm:hidden">企業</span><span className="hidden sm:inline">企業一覧</span>
+        </Link>
+      )}
       {user.role === 'teacher' && (
         <Link
           to="/accounts"
@@ -157,9 +165,9 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <div className="app">
-          <header className="header flex flex-nowrap items-center justify-between gap-2 sm:gap-3">
+          <header className="header flex flex-nowrap items-center gap-2 sm:gap-3">
             <HeaderTitle />
-            <div className="header-nav flex min-w-0 flex-nowrap items-center justify-end gap-1.5 overflow-x-auto sm:gap-2">
+            <div className="header-nav flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto [justify-content:safe_flex-end] sm:gap-2">
               <UserMenu />
               <button
                 type="button"

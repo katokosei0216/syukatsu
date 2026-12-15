@@ -133,11 +133,13 @@ export async function supabaseGetGuidanceUpcoming(days: number): Promise<Guidanc
 // ---- 企業一覧 ----
 
 export async function supabaseGetCompanies(status?: string): Promise<Company[]> {
-  const [companies, selectionMemos] = await Promise.all([
+  const [companies, selectionMemos, students] = await Promise.all([
     fetchCompanies(),
     fetchSelectionMemos(),
+    fetchStudents(),
   ]);
-  const all = buildCompanies(companies, selectionMemos);
+  const studentNameById = new Map(students.map((s) => [s.id, s.name]));
+  const all = buildCompanies(companies, selectionMemos, studentNameById);
   return status ? all.filter((c) => c.status === status) : all;
 }
 

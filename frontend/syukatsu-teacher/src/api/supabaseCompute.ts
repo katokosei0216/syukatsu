@@ -140,7 +140,11 @@ export function toStudent(row: StudentRow): Student {
 //     空でない次回選考日（なければ null）
 //   created_at: その企業の選考メモのうち最新の作成日時（なければ null）
 // （companies テーブル自体の created_at ではない点に注意）
-export function toCompany(row: CompanyRow, memosOfCompany: SelectionMemoRow[]): Company {
+export function toCompany(
+  row: CompanyRow,
+  memosOfCompany: SelectionMemoRow[],
+  studentName?: string | null,
+): Company {
   const sorted = [...memosOfCompany].sort(
     (a, b) => normalizeTimestamp(b.created_at).localeCompare(normalizeTimestamp(a.created_at))
       || b.id - a.id,
@@ -154,6 +158,7 @@ export function toCompany(row: CompanyRow, memosOfCompany: SelectionMemoRow[]): 
     status: row.status as SelectionStatus,
     next_selection_date: latestWithDate?.next_selection_date ?? null,
     created_at: sorted.length > 0 ? normalizeTimestamp(sorted[0].created_at) : null,
+    student_name: studentName ?? null,
   };
 }
 
@@ -162,6 +167,7 @@ export function toCompany(row: CompanyRow, memosOfCompany: SelectionMemoRow[]): 
 export function buildCompanies(
   companyRows: CompanyRow[],
   selectionMemoRows: SelectionMemoRow[],
+  studentNameById?: Map<number, string>,
 ): Company[] {
   const memosByCompany = new Map<number, SelectionMemoRow[]>();
   for (const memo of selectionMemoRows) {
@@ -170,7 +176,7 @@ export function buildCompanies(
     else memosByCompany.set(memo.company_id, [memo]);
   }
   return companyRows
-    .map((row) => toCompany(row, memosByCompany.get(row.id) ?? []))
+    .map((row) => toCompany(row, memosByCompany.get(row.id) ?? [], studentNameById?.get(row.student_id)))
     .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id - a.id);
 }
 
