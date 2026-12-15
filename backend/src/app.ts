@@ -13,6 +13,7 @@ import studentsRoutes from './routes/students';
 import companiesRoutes from './routes/companies';
 import exportRoutes from './routes/export';
 import authRoutes from './routes/auth';
+import accountsRoutes from './routes/accounts';
 import { authenticateToken, requireTeacher } from './middleware/auth';
 
 const app = express();
@@ -33,6 +34,7 @@ app.use('/api/dashboard', authenticateToken, requireTeacher, dashboardRoutes);
 app.use('/api/students', authenticateToken, requireTeacher, studentsRoutes);
 app.use('/api/companies', authenticateToken, requireTeacher, companiesRoutes);
 app.use('/api/export', authenticateToken, requireTeacher, exportRoutes);
+app.use('/api/accounts', authenticateToken, requireTeacher, accountsRoutes);
 
 // Health check
 app.get('/api/health', (req: Request, res: Response) => {
