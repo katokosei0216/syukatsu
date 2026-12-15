@@ -3,12 +3,13 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useAuth } from '../auth/useAuth';
 import { RoleMismatchError } from '../auth/AuthContext';
-import type { UserRole } from '../types';
+import { STUDENT_APP_URL } from '../appUrls';
 
-// 教員ログイン（/login/teacher）と生徒ログイン（/login/student）の共通フォーム。
-// ログインAPIは共通で、入口とアカウントの role が合わない場合は
+// 教員ログイン（/login/teacher）。
+// ログインAPIは生徒と共通で、生徒アカウントで入ろうとした場合は
 // AuthProvider が RoleMismatchError を投げてログイン状態にしない。
-function RoleLoginPage({ role }: { role: UserRole }) {
+// 生徒ログインは別アプリ（frontend/syukatsu-student）にある。
+export function TeacherLoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -16,14 +17,9 @@ function RoleLoginPage({ role }: { role: UserRole }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const isTeacher = role === 'teacher';
-  const title = isTeacher ? '教員ログイン' : '生徒ログイン';
-  const otherPath = isTeacher ? '/login/student' : '/login/teacher';
-  const otherLabel = isTeacher ? '生徒ログイン' : '教員ログイン';
-
-  // すでにログイン済みなら、それぞれのトップへ
-  if (user) {
-    return <Navigate to={user.role === 'teacher' ? '/' : '/student'} replace />;
+  // すでに教員としてログイン済みなら、ダッシュボードへ
+  if (user?.role === 'teacher') {
+    return <Navigate to="/" replace />;
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -35,15 +31,11 @@ function RoleLoginPage({ role }: { role: UserRole }) {
     }
     setLoading(true);
     try {
-      const loggedInUser = await login(email.trim(), password, role);
-      navigate(loggedInUser.role === 'teacher' ? '/' : '/student', { replace: true });
+      await login(email.trim(), password, 'teacher');
+      navigate('/', { replace: true });
     } catch (err) {
       if (err instanceof RoleMismatchError) {
-        setError(
-          err.actualRole === 'student'
-            ? 'このアカウントは生徒用です。生徒ログインから入ってください。'
-            : 'このアカウントは教員用です。教員ログインから入ってください。',
-        );
+        setError('このアカウントは生徒用です。生徒ログインから入ってください。');
       } else if (isAxiosError(err) && !err.response) {
         setError('サーバーに接続できませんでした。バックエンドが起動しているか確認してください。');
       } else {
@@ -57,10 +49,10 @@ function RoleLoginPage({ role }: { role: UserRole }) {
   return (
     <div className="card" style={{ maxWidth: 420, margin: '48px auto' }}>
       <div className="card-header">
-        <h2 className="card-title">{title}</h2>
+        <h2 className="card-title">教員ログイン</h2>
       </div>
       <div className="card-body">
-        <p>{isTeacher ? '教員用アカウントでログインしてください。' : '生徒用アカウントでログインしてください。'}</p>
+        <p>教員用アカウントでログインしてください。</p>
         {error && <div className="alert alert-danger">{error}</div>}
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -92,19 +84,11 @@ function RoleLoginPage({ role }: { role: UserRole }) {
           </button>
         </form>
         <p className="mt-4 text-sm">
-          <Link to={otherPath}>{otherLabel}はこちら</Link>
+          <a href={`${STUDENT_APP_URL}/login`}>生徒ログインはこちら</a>
           {' ／ '}
           <Link to="/login">ログイン入口に戻る</Link>
         </p>
       </div>
     </div>
   );
-}
-
-export function TeacherLoginPage() {
-  return <RoleLoginPage role="teacher" />;
-}
-
-export function StudentLoginPage() {
-  return <RoleLoginPage role="student" />;
 }

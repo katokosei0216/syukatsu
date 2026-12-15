@@ -1,15 +1,24 @@
+import { useEffect } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
+import { STUDENT_APP_URL } from '../appUrls';
 
 // 共通ログイン入口（/login）。
 // 「教員ですか？生徒ですか？」と聞いて、教員ログイン（/login/teacher）と
-// 生徒ログイン（/login/student）に分かれる。
+// 生徒アプリの生徒ログインに分かれる。
 function LoginPage() {
   const { user } = useAuth();
 
-  // すでにログイン済みなら、それぞれのトップへ
-  if (user) {
-    return <Navigate to={user.role === 'teacher' ? '/' : '/student'} replace />;
+  // 生徒としてログイン済みの保存が残っていたら生徒アプリへ送る
+  useEffect(() => {
+    if (user?.role === 'student') {
+      window.location.href = `${STUDENT_APP_URL}/login`;
+    }
+  }, [user]);
+
+  // すでに教員としてログイン済みなら、ダッシュボードへ
+  if (user?.role === 'teacher') {
+    return <Navigate to="/" replace />;
   }
 
   return (
@@ -27,13 +36,13 @@ function LoginPage() {
           >
             教員ログイン
           </Link>
-          <Link
-            to="/login/student"
+          <a
+            href={`${STUDENT_APP_URL}/login`}
             className="btn btn-secondary"
             style={{ padding: '1rem', fontSize: '1rem' }}
           >
             生徒ログイン
-          </Link>
+          </a>
         </div>
         <p className="mt-4 text-sm">
           教員の方は教員ログイン、生徒の方は生徒ログインから入ってください。

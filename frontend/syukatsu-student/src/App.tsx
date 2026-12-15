@@ -1,0 +1,150 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
+import StudentLoginPage from './pages/StudentLoginPage';
+import StudentHomePage from './pages/StudentHomePage';
+import ChangePasswordPage from './pages/ChangePasswordPage';
+import { AuthProvider } from './auth/AuthProvider';
+import { useAuth } from './auth/useAuth';
+
+type Theme = 'light' | 'dark';
+
+const THEME_STORAGE_KEY = 'syukatsu-theme';
+
+// 生徒専用ページの保護：ログインしてない・生徒でない場合は生徒ログインへ
+function RequireStudent({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user || user.role !== 'student') {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+}
+
+// ヘッダーのユーザー表示とログアウトボタン（ログイン中だけ出す）
+function UserMenu() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  if (!user) return null;
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+  return (
+    <>
+      <span className="shrink-0 text-sm text-white">{user.name}</span>
+      <Link
+        to="/change-password"
+        className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
+      >
+        パスワード変更
+      </Link>
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
+      >
+        ログアウト
+      </button>
+    </>
+  );
+}
+
+// 初期テーマ：localStorage の保存があればそれを使い、なければ OS の設定を見る
+function getInitialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') {
+      return saved;
+    }
+  } catch {
+    // localStorage が読めなくても落ちない
+  }
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
+  }
+  return 'light';
+}
+
+function App() {
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // localStorage に書けなくても落ちない
+    }
+  }, [theme]);
+
+  // テーマ切り替え：真ん中から円が広がって変わる演出（View Transitions API）
+  // 対応していないブラウザでは普通に切り替える
+  const handleThemeToggle = () => {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    const applyTheme = () => setTheme(next);
+
+    const doc = document as Document & {
+      startViewTransition?: (update: () => void) => { ready: Promise<void> };
+    };
+    if (typeof doc.startViewTransition === 'function') {
+      const x = window.innerWidth / 2;
+      const y = window.innerHeight / 2;
+      const endRadius = Math.hypot(x, y);
+      const transition = doc.startViewTransition(applyTheme);
+      transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 500,
+            easing: 'ease-out',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+      });
+    } else {
+      applyTheme();
+    }
+  };
+
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <div className="app">
+          <header className="header flex items-center justify-between gap-4">
+            <h1>就活サポートシステム - 生徒側</h1>
+            <div className="flex items-center gap-2">
+              <UserMenu />
+              <button
+                type="button"
+                onClick={handleThemeToggle}
+                className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
+                aria-label={theme === 'dark' ? 'ライトモードにする' : 'ダークモードにする'}
+              >
+                {theme === 'dark' ? 'ライトモード' : 'ダークモード'}
+              </button>
+            </div>
+          </header>
+
+          <main className="main-content">
+            <Routes>
+              <Route path="/login" element={<StudentLoginPage />} />
+              <Route path="/" element={<RequireStudent><StudentHomePage /></RequireStudent>} />
+              <Route path="/change-password" element={<RequireStudent><ChangePasswordPage /></RequireStudent>} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
+
+          <footer className="footer">
+            <p>© 2026 就活サポートシステム</p>
+          </footer>
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
+
+export default App;

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 
-// 生徒用トップ（/student）の仮画面。
+// 生徒用トップ（/）の仮画面。
 // 生徒側の機能（志望企業の登録・選考メモ等）は生徒担当がここから作る想定で、
 // 今は名前表示とログアウトだけ置いてある。
 function StudentHomePage() {

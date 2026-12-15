@@ -2,6 +2,10 @@
 
 就活サポートシステムの教員側を担当するTypeScript + React + Expressアプリケーション。
 
+生徒側は別アプリ `frontend/syukatsu-student`（http://localhost:5174）にあります。
+共通ログイン入口の「生徒ログイン」は生徒アプリへリンクします
+（環境変数 `VITE_STUDENT_APP_URL`、未設定時は `http://localhost:5174`）。
+
 ## 構成
 
 ```

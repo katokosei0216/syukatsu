@@ -37,7 +37,7 @@ apiClient.interceptors.response.use(
       // すでにログインページにいるときは遷移しない（パスワード間違いの
       // エラーメッセージを消さないため）。
       clearAuth();
-      if (window.location.pathname !== '/login') {
+      if (!window.location.pathname.startsWith('/login')) {
         window.location.href = '/login';
       }
     }
