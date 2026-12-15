@@ -4,68 +4,47 @@ import DashboardPage from './pages/DashboardPage';
 import StudentDetailPage from './pages/StudentDetailPage';
 import CompaniesPage from './pages/CompaniesPage';
 import LoginPage from './pages/LoginPage';
-import { TeacherLoginPage, StudentLoginPage } from './pages/RoleLoginPage';
-import StudentHomePage from './pages/StudentHomePage';
+import { TeacherLoginPage } from './pages/RoleLoginPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import AccountsPage from './pages/AccountsPage';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
+import { STUDENT_APP_URL } from './appUrls';
 
 type Theme = 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'syukatsu-theme';
 
+// 生徒アプリへ送る（生徒のログイン状態が残っていた場合用）
+function RedirectToStudentApp() {
+  useEffect(() => {
+    window.location.href = `${STUDENT_APP_URL}/login`;
+  }, []);
+  return null;
+}
+
 // 教員専用ページの保護：ログインしてないと共通入口 /login へ、
-// 生徒の role で開いたら生徒用トップへ誘導する
-// （入口で教員／生徒を分けたので、行き止まりの表示より自分のトップへ戻す）
+// 生徒の role で開いたら生徒アプリへ誘導する
 function RequireTeacher({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   if (!user) {
     return <Navigate to="/login" replace />;
   }
   if (user.role !== 'teacher') {
-    return <Navigate to="/student" replace />;
+    return <RedirectToStudentApp />;
   }
   return <>{children}</>;
 }
 
-// 生徒専用ページの保護：ログインしてないと共通入口 /login へ、
-// 教員の role で開いたら教員ダッシュボードへ誘導する
-function RequireStudent({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  if (user.role !== 'student') {
-    return <Navigate to="/" replace />;
-  }
-  return <>{children}</>;
-}
-
-// ログイン済みなら役割を問わず開けるページの保護（パスワード変更用）
-function RequireAuth({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  return <>{children}</>;
-}
-
-// ヘッダーのタイトル：ログイン中は役割で「教員側／生徒側」を出す。
-// 未ログイン時は、分岐後のログイン画面でのみ「教員側／生徒側」を出し、
-// 共通入口（/login）などでは中立に「就活サポートシステム」だけを出す
+// ヘッダーのタイトル：教員ログイン中と教員ログイン画面では「教員側」を出す。
+// 共通入口（/login）などログイン前は中立に「就活サポートシステム」だけを出す
 function HeaderTitle() {
   const { user } = useAuth();
   const { pathname } = useLocation();
 
-  let side: string | null = null;
-  if (user) {
-    side = user.role === 'student' ? '生徒側' : '教員側';
-  } else if (pathname === '/login/teacher') {
-    side = '教員側';
-  } else if (pathname === '/login/student') {
-    side = '生徒側';
-  }
+  const side = user?.role === 'teacher' || pathname === '/login/teacher'
+    ? '教員側'
+    : null;
 
   return <h1>就活サポートシステム{side ? ` - ${side}` : ''}</h1>;
 }
@@ -192,12 +171,10 @@ function App() {
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/login/teacher" element={<TeacherLoginPage />} />
-              <Route path="/login/student" element={<StudentLoginPage />} />
               <Route path="/" element={<RequireTeacher><DashboardPage /></RequireTeacher>} />
-              <Route path="/student" element={<RequireStudent><StudentHomePage /></RequireStudent>} />
               <Route path="/students/:studentId" element={<RequireTeacher><StudentDetailPage /></RequireTeacher>} />
               <Route path="/companies" element={<RequireTeacher><CompaniesPage /></RequireTeacher>} />
-              <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
+              <Route path="/change-password" element={<RequireTeacher><ChangePasswordPage /></RequireTeacher>} />
               <Route path="/accounts" element={<RequireTeacher><AccountsPage /></RequireTeacher>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
