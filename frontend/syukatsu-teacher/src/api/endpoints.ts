@@ -45,6 +45,14 @@ const EXPORT = {
   CSV: '/export/csv',
 };
 
+// アカウント管理（教員専用）
+const ACCOUNTS = {
+  LIST: '/accounts',
+  CREATE: '/accounts',
+  RESET_PASSWORD: (accountId: number) => `/accounts/${accountId}/password`,
+  DELETE: (accountId: number) => `/accounts/${accountId}`,
+};
+
 //全てのAPIパス
 export const API = {
   HEALTH,
@@ -54,6 +62,7 @@ export const API = {
   COMPANIES,
   EXPORT,
   AUTH,
+  ACCOUNTS,
 };
 
 export default API;

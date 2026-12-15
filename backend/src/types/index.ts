@@ -125,6 +125,35 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
+// アカウント管理（教員専用API /api/accounts）
+
+// GET /api/accounts の1件（password_hash は含めない）
+// student_name: student_id で紐づく学生の名前（紐づけがなければ null）
+export interface Account {
+  id: number;
+  email: string;
+  role: UserRole;
+  name: string;
+  student_id: number | null;
+  student_name: string | null;
+  created_at: string;
+}
+
+// POST /api/accounts のリクエスト
+// student_id は任意（学生アカウントを既存の学生データに紐づけるときに指定）
+export interface CreateAccountRequest {
+  email: string;
+  name: string;
+  password: string;
+  role: UserRole;
+  student_id?: number | null;
+}
+
+// PUT /api/accounts/:id/password のリクエスト（教員による再設定）
+export interface ResetPasswordRequest {
+  newPassword: string;
+}
+
 // APIレスポンス型
 export interface ApiResponse<T> {
   success: boolean;

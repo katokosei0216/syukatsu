@@ -5,6 +5,7 @@ import StudentDetailPage from './pages/StudentDetailPage';
 import CompaniesPage from './pages/CompaniesPage';
 import LoginPage from './pages/LoginPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import AccountsPage from './pages/AccountsPage';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 
@@ -44,6 +45,14 @@ function UserMenu() {
   return (
     <>
       <span className="shrink-0 text-sm text-white">{user.name}</span>
+      {user.role === 'teacher' && (
+        <Link
+          to="/accounts"
+          className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
+        >
+          アカウント管理
+        </Link>
+      )}
       <Link
         to="/change-password"
         className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
@@ -149,6 +158,7 @@ function App() {
               <Route path="/students/:studentId" element={<RequireTeacher><StudentDetailPage /></RequireTeacher>} />
               <Route path="/companies" element={<RequireTeacher><CompaniesPage /></RequireTeacher>} />
               <Route path="/change-password" element={<RequireTeacher><ChangePasswordPage /></RequireTeacher>} />
+              <Route path="/accounts" element={<RequireTeacher><AccountsPage /></RequireTeacher>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
