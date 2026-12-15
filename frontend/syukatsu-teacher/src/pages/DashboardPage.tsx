@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { StudentDashboardData, DashboardStats, DashboardFilter, SelectionStatus, StalledStudent } from '../types';
 import { STALLED_DAYS } from '../types';
-import { getDashboardStats, getDashboardStudents, getStalledStudents } from '../api/dashboardApi';
+import { getDashboardStats, getDashboardStudents, getStalledStudents, getUpcomingSelections, UPCOMING_DAYS } from '../api/dashboardApi';
+import type { UpcomingSelection } from '../api/dashboardApi';
 import { downloadCSV } from '../api/exportApi';
 
 const statusOrder: SelectionStatus[] = [
@@ -31,6 +32,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [students, setStudents] = useState<StudentDashboardData[]>([]);
   const [stalledStudents, setStalledStudents] = useState<StalledStudent[]>([]);
+  const [upcomingSelections, setUpcomingSelections] = useState<UpcomingSelection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<SelectionStatus | ''>('');
@@ -67,6 +69,10 @@ export default function DashboardPage() {
       // 停滞している学生一覧取得
       const stalledData = await getStalledStudents();
       setStalledStudents(stalledData);
+
+      // 直近の選考一覧取得
+      const upcomingData = await getUpcomingSelections();
+      setUpcomingSelections(upcomingData);
       
     } catch (err) {
       setError('データの取得に失敗しました');
@@ -109,6 +115,31 @@ export default function DashboardPage() {
       }
     }
     return '検討中';
+  }
+
+  // 次回選考日までの表示（今日・明日は目立たせる）
+  function DaysUntilBadge({ daysUntil }: { daysUntil: number }) {
+    if (daysUntil === 0) {
+      return (
+        <span className="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
+          今日
+        </span>
+      );
+    }
+    if (daysUntil === 1) {
+      return (
+        <span className="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+          明日
+        </span>
+      );
+    }
+    return <span className="text-sm">あと{daysUntil}日</span>;
+  }
+
+  // YYYY-MM-DD を YYYY/MM/DD 表示にする（タイムゾーンで日付がずれないよう文字列のまま組み立てる）
+  function formatSelectionDate(date: string): string {
+    const [y, m, d] = date.split('-');
+    return `${y}/${Number(m)}/${Number(d)}`;
   }
 
   // ステータスバッジ
@@ -329,6 +360,56 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      {/* 直近の選考 */}
+      <div className="card">
+        <div className="card-header">
+          <h3 className="card-title">直近の選考（{UPCOMING_DAYS}日以内）({upcomingSelections.length}件)</h3>
+        </div>
+        <div className="card-body">
+          {upcomingSelections.length === 0 ? (
+            <p className="text-muted">直近{UPCOMING_DAYS}日以内に選考予定はありません</p>
+          ) : (
+            <div className="table-container">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>学生名</th>
+                    <th>企業名</th>
+                    <th>ステータス</th>
+                    <th>次回選考日</th>
+                    <th>残り日数</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {upcomingSelections.map(selection => (
+                    <tr key={selection.company_id}>
+                      <td className="font-medium">
+                        <Link
+                          to={`/students/${selection.student_id}`}
+                          className="text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
+                        >
+                          {selection.student_name}
+                        </Link>
+                      </td>
+                      <td>{selection.company_name}</td>
+                      <td>
+                        <StatusBadge status={selection.status} />
+                      </td>
+                      <td className="text-sm text-muted">
+                        {formatSelectionDate(selection.next_selection_date)}
+                      </td>
+                      <td>
+                        <DaysUntilBadge daysUntil={selection.days_until} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* 停滞している学生 */}
       <div className="card">

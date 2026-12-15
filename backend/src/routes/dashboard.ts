@@ -1,8 +1,25 @@
 import { Router, Request, Response } from 'express';
 import { getDatabase } from '../config/db.config';
-import { DashboardStats, StudentDashboardData, StalledStudent, ACTIVE_STATUSES, OFFER_STATUS, STALLED_DAYS } from '../types';
+import { DashboardStats, StudentDashboardData, StalledStudent, SelectionStatus, ACTIVE_STATUSES, OFFER_STATUS, REJECTED_STATUS, STALLED_DAYS } from '../types';
 
 const router = Router();
+
+// 直近選考アラートの日数（今日からこの日数以内に次回選考日がある企業を出す）
+// types/index.ts はアカウント管理PRの変更ファイルのため、競合回避でここに定義する
+export const UPCOMING_DAYS = 7;
+
+// 直近の選考（ダッシュボード用）
+// next_selection_date: その企業の次回選考日のうち、今日から UPCOMING_DAYS 日以内で最も近いもの
+// days_until: 次回選考日までの日数（カレンダー日数。今日なら0）
+export interface UpcomingSelection {
+  student_id: number;
+  student_name: string;
+  company_id: number;
+  company_name: string;
+  status: SelectionStatus;
+  next_selection_date: string;
+  days_until: number;
+}
 
 // ダッシュボード統計情報を取得
 router.get('/stats', async (req: Request, res: Response) => {
@@ -218,6 +235,57 @@ router.get('/stalled', async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       error: '停滞している学生の取得に失敗しました'
+    });
+  }
+});
+
+// 直近の選考の一覧を取得
+// 今日から UPCOMING_DAYS 日以内（今日を含む）に次回選考日がある企業を、近い順に出す。
+// 内定・お見送りの企業は除外する。1つの企業に複数のメモがある場合は、
+// 範囲内で最も近い次回選考日1件だけを出す（重複表示しない）。
+router.get('/upcoming', async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+
+    // 日付はカレンダー日数で判定する（時刻は切り捨てる、ローカル日付）
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const formatDate = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const from = formatDate(today);
+    const toDate = new Date(today);
+    toDate.setDate(toDate.getDate() + UPCOMING_DAYS);
+    const to = formatDate(toDate);
+
+    const rows = await db.all(`
+      SELECT s.id AS student_id, s.name AS student_name,
+        c.id AS company_id, c.company_name, c.status,
+        MIN(sm.next_selection_date) AS next_selection_date
+      FROM selection_memos sm
+      JOIN companies c ON sm.company_id = c.id
+      JOIN students s ON c.student_id = s.id
+      WHERE sm.next_selection_date BETWEEN ? AND ?
+        AND c.status NOT IN (?, ?)
+      GROUP BY c.id
+      ORDER BY next_selection_date ASC, s.id ASC, c.id ASC
+    `, from, to, OFFER_STATUS, REJECTED_STATUS);
+
+    const upcoming: UpcomingSelection[] = [];
+    for (const row of rows as Omit<UpcomingSelection, 'days_until'>[]) {
+      const [y, m, d] = row.next_selection_date.split('-').map(Number);
+      const selectionDay = new Date(y, m - 1, d);
+      const daysUntil = Math.round((selectionDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      // 日付として読めない値や範囲外は出さない
+      if (!Number.isFinite(daysUntil) || daysUntil < 0 || daysUntil > UPCOMING_DAYS) continue;
+      upcoming.push({ ...row, days_until: daysUntil });
+    }
+
+    res.json({ success: true, data: upcoming });
+  } catch (error) {
+    console.error('Dashboard upcoming error:', error);
+    res.status(500).json({
+      success: false,
+      error: '直近の選考の取得に失敗しました'
     });
   }
 });
