@@ -1,12 +1,22 @@
 // 教員一郎アカウントをバックエンドのDB（app.db）に入れるスクリプト
 // git pull しただけでは app.db の中身は変わらないため、各PCでこのスクリプトを実行します。
-// 実行: cd ~/syukatsu/backend && node scripts/create-teacher-account.js
+// 実行: cd ~/syukatsu/backend && npm install && node scripts/create-teacher-account.js
 // パスワードは実行したPCの中でだけ入力します。GitHubやチャットには送らないでください。
 // すでに同じメールアドレスのアカウントがある場合は、名前・権限・パスワードを更新します。
+// usersテーブルがまだないPCでも、このスクリプトだけで作れます（seed-users.sqlは不要です。
+// テスト用アカウント teacher@test.com も作られません）。
 
 const path = require('path');
-const bcrypt = require('bcrypt');
-const sqlite3 = require('sqlite3').verbose();
+let bcrypt;
+let sqlite3;
+try {
+  bcrypt = require('bcrypt');
+  sqlite3 = require('sqlite3').verbose();
+} catch (err) {
+  console.error('必要な部品が入っていません。先に backend フォルダで npm install を実行してね。');
+  console.error('（' + err.message + '）');
+  process.exit(1);
+}
 
 const EMAIL = 'techaccount@teach.com';
 const NAME = '教員 一郎';
@@ -89,13 +99,19 @@ async function main() {
     process.exit(1);
   }
 
+  console.log('書き込むDB: ' + DB_PATH);
   const db = new sqlite3.Database(DB_PATH);
   try {
-    const table = await get(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='users'");
-    if (!table) {
-      console.error('usersテーブルがありません。先に seed-users.sql を実行してね。');
-      process.exit(1);
-    }
+    // usersテーブルがなければ作る（seed-users.sql と同じ形。テスト用アカウントは作らない）
+    await run(db, `CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('teacher', 'student')),
+      name TEXT NOT NULL,
+      student_id INTEGER,
+      created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    )`);
     const hash = await bcrypt.hash(password, 10);
     const existing = await get(db, 'SELECT id FROM users WHERE email = ?', [EMAIL]);
     if (existing) {
@@ -109,7 +125,9 @@ async function main() {
       );
       console.log(`作成しました: ${EMAIL}（${NAME}）`);
     }
-    console.log('ブラウザでログイン画面を開いて、このメールアドレスと今入力したパスワードでログインしてみてね。');
+    const saved = await get(db, 'SELECT email, role, name FROM users WHERE email = ?', [EMAIL]);
+    console.log('確認: ' + saved.email + ' / ' + saved.role + ' / ' + saved.name + ' がDBに入っています。');
+    console.log('バックエンドとフロントを起動して、ブラウザでログイン画面を開き、このメールアドレスと今入力したパスワードでログインしてみてね。');
   } finally {
     db.close();
   }
