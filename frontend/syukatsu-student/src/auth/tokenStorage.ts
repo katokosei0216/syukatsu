@@ -39,7 +39,8 @@ export function getStoredUser(): AuthUser | null {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return null;
     const u = parsed as Partial<AuthUser>;
-    if (typeof u.id !== 'number') return null;
+    // Expressモードは数値 id、Supabaseモードは uuid 文字列
+    if (typeof u.id !== 'number' && typeof u.id !== 'string') return null;
     if (typeof u.email !== 'string') return null;
     if (typeof u.name !== 'string') return null;
     if (u.role !== 'teacher' && u.role !== 'student') return null;

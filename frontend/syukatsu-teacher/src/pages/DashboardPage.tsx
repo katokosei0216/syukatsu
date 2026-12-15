@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { isAxiosError } from 'axios';
 import type { StudentDashboardData, DashboardStats, DashboardFilter, SelectionStatus, StalledStudent } from '../types';
 import { STALLED_DAYS } from '../types';
 import { getDashboardStats, getDashboardStudents, getStalledStudents, getUpcomingSelections, getGuidanceUpcoming, UPCOMING_DAYS } from '../api/dashboardApi';
@@ -102,8 +103,13 @@ export default function DashboardPage() {
   }, [fetchData]);
 
   // CSVダウンロード
-  function handleDownloadCSV() {
-    downloadCSV({ status: filter || undefined, search: search || undefined });
+  async function handleDownloadCSV() {
+    try {
+      await downloadCSV({ status: filter || undefined, search: search || undefined });
+    } catch (err) {
+      setError('CSVエクスポートに失敗しました');
+      console.error('CSV export error:', err);
+    }
   }
 
   // 学生名簿CSVインポート
@@ -122,7 +128,9 @@ export default function DashboardPage() {
     } catch (err) {
       const serverError = (err as { response?: { data?: { error?: string } } })
         .response?.data?.error;
-      setImportError(serverError || 'CSVの取り込みに失敗しました');
+      // Supabaseモードでは Error のメッセージに理由が入っている
+      const localError = !isAxiosError(err) && err instanceof Error ? err.message : undefined;
+      setImportError(serverError || localError || 'CSVの取り込みに失敗しました');
       console.error('CSV import error:', err);
     } finally {
       setImporting(false);

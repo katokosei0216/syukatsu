@@ -10,6 +10,7 @@ import {
 } from '../api/accountsApi';
 import { getStudents } from '../api/studentsApi';
 import { useAuth } from '../auth/useAuth';
+import { isSupabaseMode } from '../lib/supabase';
 
 // アカウント管理ページ（/accounts）。教員専用。
 // アカウントの一覧・作成・パスワード再設定・削除を行う。
@@ -50,6 +51,11 @@ function AccountsPage() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const fetchData = useCallback(async () => {
+    // Supabaseモード（公開デモ）ではアカウント管理は使えないので取得しない
+    if (isSupabaseMode) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const [accountList, studentList] = await Promise.all([getAccounts(), getStudents()]);
@@ -150,6 +156,24 @@ function AccountsPage() {
       setDeletingId(null);
     }
   };
+
+  // Supabaseモード（公開デモ）では、アカウントの作成・削除・再設定は
+  // できない（デモ用アカウントを守るため）。操作画面は出さない。
+  if (isSupabaseMode) {
+    return (
+      <div className="card">
+        <div className="card-header">
+          <h2 className="card-title">アカウント管理</h2>
+        </div>
+        <div className="card-body">
+          <p>公開デモではアカウント管理は使えません。</p>
+          <p style={{ marginTop: 16 }}>
+            <Link to="/">ダッシュボードへ戻る</Link>
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>

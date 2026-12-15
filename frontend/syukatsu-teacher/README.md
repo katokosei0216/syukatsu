@@ -52,6 +52,29 @@ PORT=3001
 NODE_ENV=development
 ```
 
+### 公開デモ（Supabaseモード）用の環境変数
+
+発表で触ってもらう公開デモでは、Expressサーバーを使わず、
+フロントから直接 Supabase（Auth + Postgres、RLSで保護）に接続します。
+環境変数は `.env.example` を参照してください（実値は書かないこと）。
+
+| 環境変数 | 内容 |
+|---|---|
+| `VITE_SUPABASE_URL` | Supabase の Project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase の publishable key（公開前提。データの防御はRLSが担う） |
+| `VITE_STUDENT_APP_URL` | 生徒アプリのURL（未設定時は `http://localhost:5174`） |
+
+- `VITE_SUPABASE_URL` と `VITE_SUPABASE_PUBLISHABLE_KEY` の**両方**を設定すると
+  Supabaseモードになり、未設定（または片方だけ）なら従来のExpressモードで動きます。
+  判定は `src/lib/supabase.ts` の `isSupabaseMode` に集約しています。
+- Vercel に公開する場合は、Project Settings の Environment Variables に
+  上記を設定してからデプロイします（ビルド時に埋め込まれます）。
+- service_role / secret key のような秘密鍵は、フロントの環境変数・コード・
+  GitHub に絶対に入れないでください。
+- Supabaseモードではアカウント管理画面は使えません
+  （「公開デモではアカウント管理は使えません」と表示されます）。
+  ログインは Supabase Auth、役割（教員／学生）は `profiles` テーブルで判定します。
+
 ### 3. データベース
 
 - リポジトリ直下の `app.db` (SQLite) を自動的に使用

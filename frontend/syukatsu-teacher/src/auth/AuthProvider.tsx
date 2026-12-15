@@ -1,27 +1,83 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AuthUser, UserRole } from '../types';
-import { login as loginApi, logout as logoutApi } from '../api/auth';
-import { clearAuth, getStoredUser, setStoredUser, setToken } from './tokenStorage';
+import {
+  login as loginApi,
+  logout as logoutApi,
+  restoreSupabaseSessionUser,
+} from '../api/auth';
+import { clearAuth, clearToken, getStoredUser, setStoredUser, setToken } from './tokenStorage';
 import { AuthContext, RoleMismatchError } from './AuthContext';
+import { getSupabase, isSupabaseMode } from '../lib/supabase';
 
 // ログイン状態をアプリ全体で共有するための仕組み
 // App.tsx で <AuthProvider> で囲み、各ページでは useAuth()（useAuth.ts）で
 // user / login / logout を使う。
 export function AuthProvider({ children }: { children: ReactNode }) {
   // 最初は localStorage に保存されたユーザー情報から復元する
+  // （Supabaseモードでは、この後セッションと照合して正す）
   const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
+  // ログイン・ログアウトのたびに増やす。セッション復元の結果が
+  // 後から届いて、新しいログイン状態を上書きしないようにするため。
+  const authEpochRef = useRef(0);
+
+  // Supabaseモード: supabase-js が保存しているセッションと
+  // ログイン状態を合わせる。セッションがなければ未ログインにし、
+  // 別タブでのログアウト（SIGNED_OUT）にも追従する。
+  useEffect(() => {
+    if (!isSupabaseMode) return;
+    const epochAtStart = authEpochRef.current;
+    let cancelled = false;
+
+    restoreSupabaseSessionUser()
+      .then((restored) => {
+        if (cancelled || authEpochRef.current !== epochAtStart) return;
+        if (restored) {
+          setStoredUser(restored);
+          setUser(restored);
+        } else {
+          clearAuth();
+          setUser(null);
+        }
+      })
+      .catch((err) => {
+        // 通信エラー等で確認できないときは、保存済みの表示を残す
+        // （データ取得側でエラー表示・再試行できるため）
+        console.error('Supabase session restore error:', err);
+      });
+
+    const { data: subscription } = getSupabase().auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        clearAuth();
+        setUser(null);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
 
   const login = useCallback(
     async (email: string, password: string, expectedRole: UserRole) => {
+      authEpochRef.current++;
       const result = await loginApi(email, password);
       // 教員ログインに生徒アカウント、生徒ログインに教員アカウントで
       // 入ろうとした場合は弾く。トークンは保存せず、保存済みのものも消す。
+      // Supabaseモードでは、作られたセッションも signOut で終了する。
       if (result.user.role !== expectedRole) {
+        await logoutApi();
         clearAuth();
         setUser(null);
         throw new RoleMismatchError(result.user.role);
       }
-      setToken(result.token);
+      if (isSupabaseMode) {
+        // セッションの保存は supabase-js が行うので、Express用の
+        // トークン保存場所には入れない（古いトークンも消す）
+        clearToken();
+      } else {
+        setToken(result.token);
+      }
       setStoredUser(result.user);
       setUser(result.user);
       return result.user;
@@ -30,7 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    logoutApi();
+    authEpochRef.current++;
+    // Supabaseモードでは signOut の完了を待たずに画面上はログアウトする
+    void logoutApi();
     setUser(null);
   }, []);
 

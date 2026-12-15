@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Company, SelectionStatus } from '../types';
-import { apiGet } from '../api/client';
-import API from '../api/endpoints';
+import { getCompanies } from '../api/companiesApi';
 
 // フィルターの選択肢（検討中→お見送りの順）
 const filterStatuses: SelectionStatus[] = ['検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'];
@@ -26,12 +25,7 @@ export default function CompaniesPage() {
       setLoading(true);
       setError(null);
       
-      const params: Record<string, unknown> = {};
-      if (statusFilter) {
-        params.status = statusFilter;
-      }
-      
-      const data = await apiGet<Company[]>(API.COMPANIES.LIST, params);
+      const data = await getCompanies(statusFilter || undefined);
       setCompanies(data);
       
     } catch (err) {

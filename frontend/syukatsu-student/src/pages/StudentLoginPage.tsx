@@ -2,19 +2,36 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useAuth } from '../auth/useAuth';
-import { RoleMismatchError } from '../auth/AuthContext';
+import { ProfileNotFoundError, RoleMismatchError } from '../auth/AuthContext';
 import { TEACHER_APP_URL } from '../appUrls';
+import { isSupabaseMode } from '../lib/supabase';
 
 // 生徒ログイン（/login）。
-// ログインAPIは教員と共通で、教員アカウントで入ろうとした場合は
-// AuthProvider が RoleMismatchError を投げてログイン状態にしない。
+// ログインは教員と共通（Express API / Supabase Auth）で、
+// 教員アカウントで入ろうとした場合は AuthProvider が
+// RoleMismatchError を投げてログイン状態にしない。
 function StudentLoginPage() {
-  const { user, login } = useAuth();
+  const { user, loading: authLoading, login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Supabaseモードのセッション復元中はフォームを出さず待つ
+  // （復元できたら下の判定で生徒用トップへ進む）
+  if (authLoading) {
+    return (
+      <div className="card" style={{ maxWidth: 420, margin: '48px auto' }}>
+        <div className="card-header">
+          <h2 className="card-title">生徒ログイン</h2>
+        </div>
+        <div className="card-body">
+          <p>読み込み中…</p>
+        </div>
+      </div>
+    );
+  }
 
   // すでに生徒としてログイン済みなら、生徒用トップへ
   if (user?.role === 'student') {
@@ -35,8 +52,16 @@ function StudentLoginPage() {
     } catch (err) {
       if (err instanceof RoleMismatchError) {
         setError('このアカウントは教員用です。教員ログインから入ってください。');
+      } else if (err instanceof ProfileNotFoundError) {
+        setError('このアカウントは生徒データと紐づいていません。管理者に確認してください。');
       } else if (isAxiosError(err) && !err.response) {
         setError('サーバーに接続できませんでした。バックエンドが起動しているか確認してください。');
+      } else if (
+        isSupabaseMode
+        && err instanceof Error
+        && err.name === 'AuthRetryableFetchError'
+      ) {
+        setError('サーバーに接続できませんでした。時間をおいて再度お試しください。');
       } else {
         setError('ログインできませんでした。メールアドレスとパスワードを確認してください。');
       }
