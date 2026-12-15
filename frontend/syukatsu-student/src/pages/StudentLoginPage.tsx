@@ -5,6 +5,11 @@ import { useAuth } from '../auth/useAuth';
 import { ProfileNotFoundError, RoleMismatchError } from '../auth/AuthContext';
 import { TEACHER_APP_URL } from '../appUrls';
 import { isSupabaseMode } from '../lib/supabase';
+import {
+  DEMO_STUDENT_EMAIL,
+  DEMO_STUDENT_PASSWORD,
+  isDemoStudentLoginEnabled,
+} from '../demoLogin';
 
 // 生徒ログイン（/login）。
 // ログインは教員と共通（Express API / Supabase Auth）で、
@@ -40,14 +45,23 @@ function StudentLoginPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError('');
     if (!email.trim() || !password) {
       setError('メールアドレスとパスワードを入力してください。');
       return;
     }
+    await doLogin(email.trim(), password);
+  };
+
+  // デモ生徒アカウントでワンタップログインする（通常のログイン処理を使う）
+  const handleDemoLogin = async () => {
+    await doLogin(DEMO_STUDENT_EMAIL, DEMO_STUDENT_PASSWORD);
+  };
+
+  const doLogin = async (loginEmail: string, loginPassword: string) => {
+    setError('');
     setLoading(true);
     try {
-      await login(email.trim(), password, 'student');
+      await login(loginEmail, loginPassword, 'student');
       navigate('/', { replace: true });
     } catch (err) {
       if (err instanceof RoleMismatchError) {
@@ -107,6 +121,21 @@ function StudentLoginPage() {
             {loading ? 'ログイン中…' : 'ログイン'}
           </button>
         </form>
+        {isDemoStudentLoginEnabled && (
+          <div className="mt-4">
+            <button
+              type="button"
+              className="btn btn-secondary w-full"
+              onClick={handleDemoLogin}
+              disabled={loading}
+            >
+              {loading ? 'ログイン中…' : 'デモ生徒で入る'}
+            </button>
+            <p className="mt-2 text-sm text-muted">
+              発表用デモアカウントでそのまま入れます。
+            </p>
+          </div>
+        )}
         <p className="mt-4 text-sm">
           <a href={`${TEACHER_APP_URL}/login/teacher`}>教員ログインはこちら</a>
           {' ／ '}

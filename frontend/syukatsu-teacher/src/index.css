@@ -394,3 +394,71 @@ h3 { font-size: 1.25rem; }
     padding: 0.75rem 1rem;
   }
 }
+
+/* 学生詳細の印刷用表示（面談用に1枚へまとめる）。
+   ヘッダー・フッター・ボタン・フォーム等を隠し、白地に黒文字で出す。
+   ダークモードでも印刷はライト配色に固定する。 */
+@media print {
+  :root,
+  .dark {
+    --background-color: #ffffff;
+    --surface-color: #ffffff;
+    --text-primary: #000000;
+    --text-secondary: #333333;
+    --border-color: #999999;
+    color-scheme: light;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #000000;
+    font-size: 12px;
+  }
+
+  .header,
+  .footer,
+  .no-print {
+    display: none !important;
+  }
+
+  .main-content {
+    padding: 0;
+    max-width: none;
+  }
+
+  .student-detail-print {
+    gap: 0.75rem;
+  }
+
+  .student-detail-print .card {
+    box-shadow: none;
+    border: 1px solid #999999;
+    border-radius: 0;
+    padding: 0.75rem;
+    break-inside: avoid;
+  }
+
+  .student-detail-print .card-header {
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .student-detail-print .card-body {
+    padding: 0.25rem 0;
+  }
+
+  .student-detail-print .table th,
+  .student-detail-print .table td {
+    padding: 0.35rem 0.5rem;
+  }
+
+  .student-detail-print .status-badge {
+    border: 1px solid #999999;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  @page {
+    margin: 12mm;
+  }
+}
