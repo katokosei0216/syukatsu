@@ -6,19 +6,17 @@ import type {
   LoginRequest,
   LoginResponse,
 } from '../types';
-import { setToken, setStoredUser, clearAuth } from '../auth/tokenStorage';
+import { clearAuth } from '../auth/tokenStorage';
 
 // ログイン：メール＋パスワードでトークンをもらう
-// 呼ぶAPI：POST /api/auth/login（バックエンド担当の仕事）
-// 成功時の返り値：{ token, user }（token は localStorage に保存する）
-// ※ バックエンドのログインAPIがまだないため、今はログインできない。
-//    バックエンド担当が API を作ったら、このままのコードで動く。
+// 呼ぶAPI：POST /api/auth/login（教員・生徒共通）
+// 成功時の返り値：{ token, user }
+// トークンの保存はここではしない。教員ログイン／生徒ログインの入口と
+// user.role が合っているかを AuthProvider が確認してから保存する
+// （役割が違うアカウントで入ろうとしたときにログイン状態にしないため）。
 export async function login(email: string, password: string): Promise<LoginResponse> {
   const body: LoginRequest = { email, password };
-  const result = await apiPost<LoginResponse>(API.AUTH.LOGIN, body);
-  setToken(result.token);
-  setStoredUser(result.user);
-  return result;
+  return apiPost<LoginResponse>(API.AUTH.LOGIN, body);
 }
 
 // パスワード変更：現在のパスワードを確認して、新しいパスワードに変える

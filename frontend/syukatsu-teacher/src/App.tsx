@@ -4,6 +4,8 @@ import DashboardPage from './pages/DashboardPage';
 import StudentDetailPage from './pages/StudentDetailPage';
 import CompaniesPage from './pages/CompaniesPage';
 import LoginPage from './pages/LoginPage';
+import { TeacherLoginPage, StudentLoginPage } from './pages/RoleLoginPage';
+import StudentHomePage from './pages/StudentHomePage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import AccountsPage from './pages/AccountsPage';
 import { AuthProvider } from './auth/AuthProvider';
@@ -13,24 +15,46 @@ type Theme = 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'syukatsu-theme';
 
-// 教員専用ページの保護：ログインしてないと /login へ、
-// 生徒の role で開いたら「教員専用です」を出す
+// 教員専用ページの保護：ログインしてないと共通入口 /login へ、
+// 生徒の role で開いたら生徒用トップへ誘導する
+// （入口で教員／生徒を分けたので、行き止まりの表示より自分のトップへ戻す）
 function RequireTeacher({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   if (!user) {
     return <Navigate to="/login" replace />;
   }
   if (user.role !== 'teacher') {
-    return (
-      <div className="card">
-        <div className="card-body">
-          <p>教員専用です</p>
-          <p>このページは教員アカウントでログインしてください。</p>
-        </div>
-      </div>
-    );
+    return <Navigate to="/student" replace />;
   }
   return <>{children}</>;
+}
+
+// 生徒専用ページの保護：ログインしてないと共通入口 /login へ、
+// 教員の role で開いたら教員ダッシュボードへ誘導する
+function RequireStudent({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (user.role !== 'student') {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+}
+
+// ログイン済みなら役割を問わず開けるページの保護（パスワード変更用）
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+}
+
+// ヘッダーのタイトル：生徒でログイン中は「生徒側」と出す
+function HeaderTitle() {
+  const { user } = useAuth();
+  return <h1>就活サポートシステム - {user?.role === 'student' ? '生徒側' : '教員側'}</h1>;
 }
 
 // ヘッダーのユーザー表示とログアウトボタン（ログイン中だけ出す）
@@ -137,7 +161,7 @@ function App() {
       <BrowserRouter>
         <div className="app">
           <header className="header flex items-center justify-between gap-4">
-            <h1>就活サポートシステム - 教員側</h1>
+            <HeaderTitle />
             <div className="flex items-center gap-2">
               <UserMenu />
               <button
@@ -154,10 +178,13 @@ function App() {
           <main className="main-content">
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/login/teacher" element={<TeacherLoginPage />} />
+              <Route path="/login/student" element={<StudentLoginPage />} />
               <Route path="/" element={<RequireTeacher><DashboardPage /></RequireTeacher>} />
+              <Route path="/student" element={<RequireStudent><StudentHomePage /></RequireStudent>} />
               <Route path="/students/:studentId" element={<RequireTeacher><StudentDetailPage /></RequireTeacher>} />
               <Route path="/companies" element={<RequireTeacher><CompaniesPage /></RequireTeacher>} />
-              <Route path="/change-password" element={<RequireTeacher><ChangePasswordPage /></RequireTeacher>} />
+              <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
               <Route path="/accounts" element={<RequireTeacher><AccountsPage /></RequireTeacher>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

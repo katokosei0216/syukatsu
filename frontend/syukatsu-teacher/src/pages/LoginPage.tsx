@@ -1,85 +1,43 @@
-import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { isAxiosError } from 'axios';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 
-// ログインページ（/login）。教員用アカウントでログインする。
-// バックエンドのログインAPI（POST /api/auth/login）がまだないため、
-// 今はログインできない。APIができたら、このままのコードで動く。
+// 共通ログイン入口（/login）。
+// 「教員ですか？生徒ですか？」と聞いて、教員ログイン（/login/teacher）と
+// 生徒ログイン（/login/student）に分かれる。
 function LoginPage() {
-  const { user, login } = useAuth();
-  const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { user } = useAuth();
 
-  // すでにログイン済みならダッシュボードへ
+  // すでにログイン済みなら、それぞれのトップへ
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={user.role === 'teacher' ? '/' : '/student'} replace />;
   }
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (!email.trim() || !password) {
-      setError('メールアドレスとパスワードを入力してください。');
-      return;
-    }
-    setLoading(true);
-    try {
-      await login(email.trim(), password);
-      navigate('/', { replace: true });
-    } catch (err) {
-      if (isAxiosError(err) && !err.response) {
-        setError('サーバーに接続できませんでした。バックエンドが起動しているか確認してください。');
-      } else if (isAxiosError(err) && err.response?.status === 404) {
-        setError('ログイン機能はまだ準備中です。バックエンドのログインAPIができたら使えます。');
-      } else {
-        setError('ログインできませんでした。メールアドレスとパスワードを確認してください。');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className="card" style={{ maxWidth: 420, margin: '48px auto' }}>
+    <div className="card" style={{ maxWidth: 560, margin: '48px auto' }}>
       <div className="card-header">
         <h2 className="card-title">ログイン</h2>
       </div>
       <div className="card-body">
-        <p>教員用アカウントでログインしてください。</p>
-        {error && <div className="alert alert-danger">{error}</div>}
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label" htmlFor="login-email">メールアドレス</label>
-            <input
-              id="login-email"
-              type="email"
-              className="form-input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              disabled={loading}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="login-password">パスワード</label>
-            <input
-              id="login-password"
-              type="password"
-              className="form-input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              disabled={loading}
-            />
-          </div>
-          <button type="submit" className="btn btn-primary" disabled={loading}>
-            {loading ? 'ログイン中…' : 'ログイン'}
-          </button>
-        </form>
+        <p>教員ですか？生徒ですか？</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Link
+            to="/login/teacher"
+            className="btn btn-primary"
+            style={{ padding: '1rem', fontSize: '1rem' }}
+          >
+            教員ログイン
+          </Link>
+          <Link
+            to="/login/student"
+            className="btn btn-secondary"
+            style={{ padding: '1rem', fontSize: '1rem' }}
+          >
+            生徒ログイン
+          </Link>
+        </div>
+        <p className="mt-4 text-sm">
+          教員の方は教員ログイン、生徒の方は生徒ログインから入ってください。
+        </p>
       </div>
     </div>
   );
