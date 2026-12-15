@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { changePassword } from '../api/auth';
+import { useAuth } from '../auth/useAuth';
 
-// パスワード変更ページ（/change-password）。ログイン中の教員が使う。
+// パスワード変更ページ（/change-password）。ログイン中の教員・生徒が使う。
 // 成功してもログイン状態は維持される（トークンはそのまま使える）。
 function ChangePasswordPage() {
+  const { user } = useAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -105,7 +107,9 @@ function ChangePasswordPage() {
           </button>
         </form>
         <p style={{ marginTop: 16 }}>
-          <Link to="/">ダッシュボードへ戻る</Link>
+          <Link to={user?.role === 'student' ? '/student' : '/'}>
+            {user?.role === 'student' ? '生徒画面へ戻る' : 'ダッシュボードへ戻る'}
+          </Link>
         </p>
       </div>
     </div>
