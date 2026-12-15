@@ -464,3 +464,20 @@ img {
     white-space: nowrap;
   }
 }
+
+/* ヘッダーナビ: スマホでも1行。入りきらない分は横スクロール（バー非表示） */
+.header-nav {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.header-nav::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 639px) {
+  .header {
+    padding: 0.625rem 0.75rem;
+  }
+  .header h1 {
+    font-size: 1rem;
+  }
+}
