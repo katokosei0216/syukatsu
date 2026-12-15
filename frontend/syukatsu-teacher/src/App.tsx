@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import DashboardPage from './pages/DashboardPage';
 import StudentDetailPage from './pages/StudentDetailPage';
 import CompaniesPage from './pages/CompaniesPage';
@@ -51,10 +51,23 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-// ヘッダーのタイトル：生徒でログイン中は「生徒側」と出す
+// ヘッダーのタイトル：ログイン中は役割で「教員側／生徒側」を出す。
+// 未ログイン時は、分岐後のログイン画面でのみ「教員側／生徒側」を出し、
+// 共通入口（/login）などでは中立に「就活サポートシステム」だけを出す
 function HeaderTitle() {
   const { user } = useAuth();
-  return <h1>就活サポートシステム - {user?.role === 'student' ? '生徒側' : '教員側'}</h1>;
+  const { pathname } = useLocation();
+
+  let side: string | null = null;
+  if (user) {
+    side = user.role === 'student' ? '生徒側' : '教員側';
+  } else if (pathname === '/login/teacher') {
+    side = '教員側';
+  } else if (pathname === '/login/student') {
+    side = '生徒側';
+  }
+
+  return <h1>就活サポートシステム{side ? ` - ${side}` : ''}</h1>;
 }
 
 // ヘッダーのユーザー表示とログアウトボタン（ログイン中だけ出す）
