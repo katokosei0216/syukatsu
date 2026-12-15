@@ -4,6 +4,35 @@ import type { Student, Company, GuidanceMemo, SelectionMemoWithCompany, Guidance
 import { GUIDANCE_DEFAULT_CATEGORY } from '../types';
 import { getStudent, getStudentCompanies, getStudentSelectionMemos, getStudentGuidanceMemos, createGuidanceMemo, updateGuidanceMemo, deleteGuidanceMemo } from '../api/studentsApi';
 
+// 指導メモの文面テンプレート。ワンタップで本文とカテゴリをセットする。
+const GUIDANCE_TEMPLATES: { label: string; category: GuidanceCategory; text: string }[] = [
+  {
+    label: '履歴書チェック',
+    category: '履歴書',
+    text: '履歴書を確認した。誤字脱字と志望動機の具体性を見直すよう指導した。次回までに修正版を持ってくること。',
+  },
+  {
+    label: '面接練習',
+    category: '面接',
+    text: '面接練習を実施した。自己PRは結論から話すこと、質問への回答は具体例を入れることを指導した。',
+  },
+  {
+    label: 'ES添削',
+    category: 'ES',
+    text: 'エントリーシートを添削した。企業研究に基づく志望理由と、自分の経験とのつながりを強めるよう指導した。',
+  },
+  {
+    label: '進捗確認',
+    category: 'その他',
+    text: '就活の進捗を確認した。応募先と選考スケジュールを整理し、次にやることを一緒に決めた。',
+  },
+  {
+    label: '内定後フォロー',
+    category: 'その他',
+    text: '内定後の手続きについて確認した。提出書類と期限を整理し、不安な点がないか聞き取った。',
+  },
+];
+
 export default function StudentDetailPage() {
   const { studentId } = useParams<{ studentId: string }>();
   const [student, setStudent] = useState<Student | null>(null);
@@ -142,6 +171,19 @@ export default function StudentDetailPage() {
     }
   }
 
+  // テンプレートを本文とカテゴリにセットする。
+  // 既に入力がある場合は上書きしてよいか確認する。
+  function applyTemplate(template: (typeof GUIDANCE_TEMPLATES)[number]) {
+    if (
+      memoContent.trim()
+      && !window.confirm('入力中のメモ内容をテンプレートで上書きしますか？')
+    ) {
+      return;
+    }
+    setMemoCategory(template.category);
+    setMemoContent(template.text);
+  }
+
   // フォームをリセット
   function resetMemoForm() {
     setMemoCategory(GUIDANCE_DEFAULT_CATEGORY);
@@ -191,12 +233,19 @@ export default function StudentDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* 戻るボタン */}
-      <div>
+    <div className="space-y-6 student-detail-print">
+      {/* 戻るボタン・印刷ボタン（印刷時は隠す） */}
+      <div className="no-print flex flex-wrap gap-2">
         <Link to="/" className="btn btn-secondary">
           ← ダッシュボードに戻る
         </Link>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => window.print()}
+        >
+          印刷
+        </button>
       </div>
 
       {/* 学生基本情報 */}
@@ -271,7 +320,8 @@ export default function StudentDetailPage() {
       </div>
 
       {/* 選考タイムライン（選考メモと指導メモを時系列に統合） */}
-      <div className="card">
+      {/* 印刷時は下の選考メモ・指導メモと重複するので隠す */}
+      <div className="card no-print">
         <div className="card-header">
           <h3 className="card-title">タイムライン</h3>
         </div>
@@ -397,14 +447,31 @@ export default function StudentDetailPage() {
         </div>
         <div className="card-body">
           {/* メモ追加・編集フォーム */}
-          <form onSubmit={editingMemo ? handleUpdateMemo : handleAddMemo} className="space-y-4 mb-6">
+          <form onSubmit={editingMemo ? handleUpdateMemo : handleAddMemo} className="space-y-4 mb-6 no-print">
             <h4 className="font-semibold">
               {editingMemo ? '指導メモを編集' : '新しいメモを追加'}
             </h4>
             {memoSuccess && (
               <div className="alert alert-success">{memoSuccess}</div>
             )}
-            
+
+            {/* 文面テンプレート（本文とカテゴリをワンタップでセット） */}
+            <div>
+              <p className="form-label">テンプレート</p>
+              <div className="flex flex-wrap gap-2">
+                {GUIDANCE_TEMPLATES.map((template) => (
+                  <button
+                    key={template.label}
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => applyTemplate(template)}
+                  >
+                    {template.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="form-group">
                 <label className="form-label">カテゴリ</label>
@@ -477,10 +544,10 @@ export default function StudentDetailPage() {
                         {new Date(memo.created_at).toLocaleDateString('ja-JP')}
                       </span>
                     </div>
-                    <div className="flex gap-2">
-                      <button 
+                    <div className="flex gap-2 no-print">
+                      <button
                         type="button"
-                        onClick={() => startEditing(memo)} 
+                        onClick={() => startEditing(memo)}
                         className="btn btn-sm btn-secondary text-xs"
                       >
                         編集

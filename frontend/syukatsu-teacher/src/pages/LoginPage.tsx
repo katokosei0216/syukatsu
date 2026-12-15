@@ -1,13 +1,43 @@
-import { useEffect } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { isAxiosError } from 'axios';
+import QRCode from 'qrcode';
 import { useAuth } from '../auth/useAuth';
 import { STUDENT_APP_URL } from '../appUrls';
+import {
+  DEMO_TEACHER_EMAIL,
+  DEMO_TEACHER_PASSWORD,
+  isDemoTeacherLoginEnabled,
+} from '../demoLogin';
 
 // 共通ログイン入口（/login）。
 // 「教員ですか？生徒ですか？」と聞いて、教員ログイン（/login/teacher）と
 // 生徒アプリの生徒ログインに分かれる。
+// 発表用に、この入口自身のURLのQRコード（スマホで読み取って入れる）と、
+// 環境変数が設定されている場合だけデモ教員ワンタップログインを表示する。
 function LoginPage() {
-  const { user } = useAuth();
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [demoError, setDemoError] = useState('');
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  const entryUrl = `${window.location.origin}/login`;
+
+  // QRコードは外部APIにURLを送らず、ブラウザ内でローカル生成する
+  useEffect(() => {
+    let cancelled = false;
+    QRCode.toDataURL(entryUrl, { width: 192, margin: 1 })
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        // 生成に失敗したらQRコードは表示しない（入口自体は使える）
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [entryUrl]);
 
   // 生徒としてログイン済みの保存が残っていたら生徒アプリへ送る
   useEffect(() => {
@@ -20,6 +50,24 @@ function LoginPage() {
   if (user?.role === 'teacher') {
     return <Navigate to="/" replace />;
   }
+
+  // デモ教員アカウントでワンタップログインする（通常のログイン処理を使う）
+  const handleDemoLogin = async () => {
+    setDemoError('');
+    setDemoLoading(true);
+    try {
+      await login(DEMO_TEACHER_EMAIL, DEMO_TEACHER_PASSWORD, 'teacher');
+      navigate('/', { replace: true });
+    } catch (err) {
+      if (isAxiosError(err) && !err.response) {
+        setDemoError('サーバーに接続できませんでした。バックエンドが起動しているか確認してください。');
+      } else {
+        setDemoError('デモログインできませんでした。デモアカウントの設定を確認してください。');
+      }
+    } finally {
+      setDemoLoading(false);
+    }
+  };
 
   return (
     <div className="card" style={{ maxWidth: 560, margin: '48px auto' }}>
@@ -47,6 +95,42 @@ function LoginPage() {
         <p className="mt-4 text-sm">
           教員の方は教員ログイン、生徒の方は生徒ログインから入ってください。
         </p>
+
+        {isDemoTeacherLoginEnabled && (
+          <div className="mt-6">
+            {demoError && <div className="alert alert-danger">{demoError}</div>}
+            <button
+              type="button"
+              className="btn btn-secondary w-full"
+              style={{ padding: '0.75rem', fontSize: '1rem' }}
+              onClick={handleDemoLogin}
+              disabled={demoLoading}
+            >
+              {demoLoading ? 'ログイン中…' : 'デモ教員で入る'}
+            </button>
+            <p className="mt-2 text-sm text-muted">
+              発表用デモアカウントでそのまま入れます。
+            </p>
+          </div>
+        )}
+
+        {qrDataUrl && (
+          <div className="mt-6 text-center">
+            <img
+              src={qrDataUrl}
+              alt={`このログイン入口（${entryUrl}）のQRコード`}
+              width={192}
+              height={192}
+              style={{ margin: '0 auto', backgroundColor: '#ffffff', padding: 8, borderRadius: 8 }}
+            />
+            <p className="mt-2 text-sm text-muted">
+              スマホで読み取るとこの入口を開けます。
+            </p>
+            <p className="text-sm text-muted" style={{ wordBreak: 'break-all' }}>
+              {entryUrl}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
