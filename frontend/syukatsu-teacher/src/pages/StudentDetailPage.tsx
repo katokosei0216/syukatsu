@@ -47,6 +47,8 @@ export default function StudentDetailPage() {
   const [memoContent, setMemoContent] = useState('');
   const [memoDate, setMemoDate] = useState('');
   const [memoSuccess, setMemoSuccess] = useState<string | null>(null);
+  // 上書き確認待ちのテンプレート（入力中テキストがある時に画面内で確認する）
+  const [pendingTemplate, setPendingTemplate] = useState<(typeof GUIDANCE_TEMPLATES)[number] | null>(null);
   
   // 編集モード
   const [editingMemo, setEditingMemo] = useState<GuidanceMemo | null>(null);
@@ -172,16 +174,25 @@ export default function StudentDetailPage() {
   }
 
   // テンプレートを本文とカテゴリにセットする。
-  // 既に入力がある場合は上書きしてよいか確認する。
+  // 既に入力がある場合は、window.confirm ではなく画面内の確認UIで
+  // 上書きしてよいか聞く（自動操作やブラウザ設定で confirm が
+  // 弾かれると「押しても反応がない」ように見えるため）。
   function applyTemplate(template: (typeof GUIDANCE_TEMPLATES)[number]) {
-    if (
-      memoContent.trim()
-      && !window.confirm('入力中のメモ内容をテンプレートで上書きしますか？')
-    ) {
+    if (memoContent.trim() && memoContent !== template.text) {
+      setPendingTemplate(template);
       return;
     }
+    setPendingTemplate(null);
     setMemoCategory(template.category);
     setMemoContent(template.text);
+  }
+
+  // 画面内の確認UIで「上書きする」を押したとき
+  function confirmPendingTemplate() {
+    if (!pendingTemplate) return;
+    setMemoCategory(pendingTemplate.category);
+    setMemoContent(pendingTemplate.text);
+    setPendingTemplate(null);
   }
 
   // フォームをリセット
@@ -190,6 +201,7 @@ export default function StudentDetailPage() {
     setMemoContent('');
     setMemoDate('');
     setEditingMemo(null);
+    setPendingTemplate(null);
   }
 
   // 選考メモと指導メモを時系列（新しい順）に1本に統合する
@@ -470,6 +482,17 @@ export default function StudentDetailPage() {
                   </button>
                 ))}
               </div>
+              {pendingTemplate && (
+                <div className="alert alert-warning mt-2 flex flex-wrap items-center gap-2" role="alert">
+                  <span>入力中のメモ内容を「{pendingTemplate.label}」テンプレートで上書きしますか？</span>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={confirmPendingTemplate}>
+                    上書きする
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPendingTemplate(null)}>
+                    キャンセル
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

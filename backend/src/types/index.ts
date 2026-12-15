@@ -49,6 +49,8 @@ export interface Company {
   // created_at: その会社の選考メモのうち最新の作成日時（メモがなければ null）
   next_selection_date: string | null;
   created_at: string | null;
+  // student_id で紐づく学生の名前。企業一覧API（Express / Supabase 両モード）だけが付ける
+  student_name?: string | null;
 }
 
 export interface SelectionMemo {
