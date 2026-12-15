@@ -7,6 +7,20 @@ export async function getStudents(): Promise<Student[]> {
   return apiGet<Student[]>(API.STUDENTS.LIST);
 }
 
+// 学生名簿CSVインポートの結果
+export interface ImportStudentsResult {
+  added: number;
+  skippedDuplicates: number;
+  skippedEmpty: number;
+  errors: { row: number; message: string }[];
+  totalRows: number;
+}
+
+// 学生名簿CSVを取り込む（CSVファイルの中身をそのまま送る）
+export async function importStudentsCsv(csv: string): Promise<ImportStudentsResult> {
+  return apiPost<ImportStudentsResult>('/students/import', { csv });
+}
+
 // 学生詳細を取得
 export async function getStudent(studentId: number): Promise<Student> {
   return apiGet<Student>(API.STUDENTS.DETAIL(studentId));
