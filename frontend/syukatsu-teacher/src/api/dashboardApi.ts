@@ -1,19 +1,35 @@
 import { apiGet } from './client';
-import type { DashboardStats, StudentDashboardData, StalledStudent, DashboardFilter, SelectionStatus } from '../types';
+import type { DashboardStats, StudentDashboardData, StalledStudent, DashboardFilter } from '../types';
 import API from './endpoints';
+import { isSupabaseMode } from '../lib/supabase';
+import {
+  supabaseGetDashboardStats,
+  supabaseGetDashboardStudents,
+  supabaseGetGuidanceUpcoming,
+  supabaseGetStalledStudents,
+  supabaseGetUpcomingSelections,
+} from './supabaseData';
+import type { GuidanceUpcoming, UpcomingSelection } from './supabaseCompute';
+
+// 直近の選考・次回指導日の型は supabaseCompute.ts で定義し、ここから再公開する
+// （画面側の import 先を変えないため）
+export type { GuidanceUpcoming, UpcomingSelection };
 
 // ダッシュボード統計情報を取得
 export async function getDashboardStats(): Promise<DashboardStats> {
+  if (isSupabaseMode) return supabaseGetDashboardStats();
   return apiGet<DashboardStats>(API.DASHBOARD.STATS);
 }
 
 // ダッシュボード用学生一覧を取得
 export async function getDashboardStudents(filter?: DashboardFilter): Promise<StudentDashboardData[]> {
+  if (isSupabaseMode) return supabaseGetDashboardStudents(filter);
   return apiGet<StudentDashboardData[]>(API.DASHBOARD.STUDENTS, filter);
 }
 
 // 停滞している学生の一覧を取得
 export async function getStalledStudents(): Promise<StalledStudent[]> {
+  if (isSupabaseMode) return supabaseGetStalledStudents();
   return apiGet<StalledStudent[]>(API.DASHBOARD.STALLED);
 }
 
@@ -21,34 +37,14 @@ export async function getStalledStudents(): Promise<StalledStudent[]> {
 // types/index.ts と endpoints.ts はアカウント管理PRの変更ファイルのため、競合回避でここに定義する
 export const UPCOMING_DAYS = 7;
 
-// 直近の選考（ダッシュボード用）
-// days_until: 次回選考日までの日数（カレンダー日数。今日なら0）
-export interface UpcomingSelection {
-  student_id: number;
-  student_name: string;
-  company_id: number;
-  company_name: string;
-  status: SelectionStatus;
-  next_selection_date: string;
-  days_until: number;
-}
-
 // 直近の選考の一覧を取得
 export async function getUpcomingSelections(): Promise<UpcomingSelection[]> {
+  if (isSupabaseMode) return supabaseGetUpcomingSelections(UPCOMING_DAYS);
   return apiGet<UpcomingSelection[]>('/dashboard/upcoming');
-}
-
-// 次回指導日アラート（ダッシュボード用）
-// days_until: 次回指導日までの日数（カレンダー日数。今日なら0、期限切れは負）
-export interface GuidanceUpcoming {
-  student_id: number;
-  student_name: string;
-  category: string;
-  next_guidance_date: string;
-  days_until: number;
 }
 
 // 次回指導日が期限切れ・直近の学生の一覧を取得
 export async function getGuidanceUpcoming(): Promise<GuidanceUpcoming[]> {
+  if (isSupabaseMode) return supabaseGetGuidanceUpcoming(UPCOMING_DAYS);
   return apiGet<GuidanceUpcoming[]>('/dashboard/guidance-upcoming');
 }

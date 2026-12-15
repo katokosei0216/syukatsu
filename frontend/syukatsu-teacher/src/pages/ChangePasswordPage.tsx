@@ -46,6 +46,9 @@ function ChangePasswordPage() {
       } else if (isAxiosError(err) && err.response?.data?.error) {
         // サーバーのメッセージをそのまま出す（例：現在のパスワードが違います）
         setError(err.response.data.error);
+      } else if (!isAxiosError(err) && err instanceof Error && err.message) {
+        // Supabaseモードでは Error のメッセージに理由が入っている
+        setError(err.message);
       } else {
         setError('パスワードを変更できませんでした。もう一度お試しください。');
       }

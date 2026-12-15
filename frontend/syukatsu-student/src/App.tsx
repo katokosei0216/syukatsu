@@ -12,7 +12,11 @@ const THEME_STORAGE_KEY = 'syukatsu-theme';
 
 // 生徒専用ページの保護：ログインしてない・生徒でない場合は生徒ログインへ
 function RequireStudent({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  // Supabaseモードのセッション復元中は、ログイン画面へ飛ばさず待つ
+  if (loading) {
+    return <p style={{ textAlign: 'center', marginTop: 48 }}>読み込み中…</p>;
+  }
   if (!user || user.role !== 'student') {
     return <Navigate to="/login" replace />;
   }

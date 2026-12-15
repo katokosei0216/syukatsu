@@ -78,7 +78,9 @@ export interface GuidanceMemo {
 export type UserRole = 'teacher' | 'student';
 
 export interface AuthUser {
-  id: number;
+  // Expressモードでは users.id（数値）、Supabaseモードでは
+  // Supabase Auth のユーザーID（uuid 文字列）
+  id: number | string;
   email: string;
   name: string;
   role: UserRole;

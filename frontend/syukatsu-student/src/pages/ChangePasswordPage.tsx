@@ -2,9 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { changePassword } from '../api/auth';
+import { isSupabaseMode } from '../lib/supabase';
 
 // パスワード変更ページ（/change-password）。ログイン中の生徒が使う。
-// 成功してもログイン状態は維持される（トークンはそのまま使える）。
+// 成功してもログイン状態は維持される。
+// Supabaseモードでは現在のパスワードを再ログインで確認してから
+// supabase.auth.updateUser で変更する（api/auth.ts）。
 function ChangePasswordPage() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -46,6 +49,19 @@ function ChangePasswordPage() {
       } else if (isAxiosError(err) && err.response?.data?.error) {
         // サーバーのメッセージをそのまま出す（例：現在のパスワードが違います）
         setError(err.response.data.error);
+      } else if (
+        isSupabaseMode
+        && err instanceof Error
+        && err.name === 'AuthRetryableFetchError'
+      ) {
+        setError('サーバーに接続できませんでした。時間をおいて再度お試しください。');
+      } else if (
+        err instanceof Error
+        && (err.message === '現在のパスワードが違います'
+          || err.message.startsWith('ログイン状態を確認できませんでした'))
+      ) {
+        // Supabaseモードで api/auth.ts が用意した案内文をそのまま出す
+        setError(err.message);
       } else {
         setError('パスワードを変更できませんでした。もう一度お試しください。');
       }
