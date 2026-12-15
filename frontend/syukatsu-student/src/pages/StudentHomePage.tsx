@@ -21,7 +21,7 @@ function StudentHomePage() {
 
   if (!isSupabaseMode) {
     return (
-      <div className="card" style={{ maxWidth: 560, margin: '48px auto' }}>
+      <div className="card mx-auto my-4 w-full sm:my-12" style={{ maxWidth: 560 }}>
         <div className="card-header">
           <h2 className="card-title">生徒画面</h2>
         </div>
@@ -44,7 +44,7 @@ function StudentHomePage() {
   }
 
   return (
-    <div className="card" style={{ maxWidth: 900, margin: '48px auto' }}>
+    <div className="card mx-auto my-4 w-full sm:my-12" style={{ maxWidth: 900 }}>
       <div className="card-header">
         <h2 className="card-title">生徒画面</h2>
       </div>

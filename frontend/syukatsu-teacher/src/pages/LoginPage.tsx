@@ -70,7 +70,7 @@ function LoginPage() {
   };
 
   return (
-    <div className="card" style={{ maxWidth: 560, margin: '48px auto' }}>
+    <div className="card mx-auto my-4 w-full sm:my-12" style={{ maxWidth: 560 }}>
       <div className="card-header">
         <h2 className="card-title">ログイン</h2>
       </div>

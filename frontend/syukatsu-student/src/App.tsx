@@ -34,17 +34,17 @@ function UserMenu() {
   };
   return (
     <>
-      <span className="shrink-0 text-sm text-white">{user.name}</span>
+      <span className="min-w-0 max-w-24 truncate text-xs text-white sm:max-w-none sm:text-sm">{user.name}</span>
       <Link
         to="/change-password"
-        className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
+        className="whitespace-nowrap rounded-md border border-white/60 px-2 py-2 text-xs sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
       >
         パスワード変更
       </Link>
       <button
         type="button"
         onClick={handleLogout}
-        className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
+        className="whitespace-nowrap rounded-md border border-white/60 px-2 py-2 text-xs sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
       >
         ログアウト
       </button>
@@ -118,14 +118,14 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <div className="app">
-          <header className="header flex items-center justify-between gap-4">
+          <header className="header flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <h1>就活サポートシステム - 生徒側</h1>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
               <UserMenu />
               <button
                 type="button"
                 onClick={handleThemeToggle}
-                className="shrink-0 rounded-md border border-white/60 px-3 py-1 text-sm text-white hover:bg-white/10"
+                className="whitespace-nowrap rounded-md border border-white/60 px-2 py-2 text-xs sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
                 aria-label={theme === 'dark' ? 'ライトモードにする' : 'ダークモードにする'}
               >
                 {theme === 'dark' ? 'ライトモード' : 'ダークモード'}

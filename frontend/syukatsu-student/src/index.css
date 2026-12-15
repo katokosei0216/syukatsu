@@ -394,3 +394,73 @@ h3 { font-size: 1.25rem; }
     padding: 0.75rem 1rem;
   }
 }
+
+/* スマホ対応の追加調整（390px前後で横スクロールさせない・タップしやすく） */
+html,
+body {
+  overflow-x: clip;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+.header h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.table-container {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 639px) {
+  .main-content {
+    padding: 0.75rem;
+  }
+  .card {
+    padding: 0.875rem;
+  }
+  h2 {
+    font-size: 1.25rem;
+  }
+  h3 {
+    font-size: 1.0625rem;
+  }
+  .btn {
+    min-height: 44px;
+    padding: 0.625rem 0.875rem;
+  }
+  .btn-sm {
+    min-height: 36px;
+    padding: 0.375rem 0.625rem;
+  }
+  /* iOS Safari の入力時自動ズーム防止に16px以上にする */
+  .form-input,
+  .form-select,
+  .form-textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .toolbar .btn {
+    flex: 1 1 auto;
+  }
+  /* テーブルは枠の中だけ横スクロール。ページ全体は横に動かさない */
+  .table {
+    min-width: 560px;
+  }
+  .table th,
+  .table td {
+    padding: 0.5rem;
+    white-space: nowrap;
+  }
+  .status-badge {
+    white-space: nowrap;
+  }
+}
