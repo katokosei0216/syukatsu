@@ -184,6 +184,7 @@ export interface StalledStudent {
 export interface DashboardFilter {
   status?: SelectionStatus;
   search?: string;
+  job_type?: string;
   [key: string]: unknown;
 }
 

@@ -355,7 +355,7 @@ router.get('/guidance-memos', async (req: AuthRequest, res: Response) => {
   try {
     const db = await getDatabase();
     const memos = await db.all(
-      `SELECT id, category, memo, next_guidance_date, created_at
+      `SELECT id, category, memo, next_guidance_date, read_at, created_at
        FROM guidance_memos
        WHERE student_id = ?
        ORDER BY created_at DESC, id DESC`,
@@ -369,6 +369,37 @@ router.get('/guidance-memos', async (req: AuthRequest, res: Response) => {
       error: '指導メモ一覧の取得に失敗しました',
     });
   }
+});
+
+
+// 指導メモを既読にする（自分の分だけ）
+router.put('/guidance-memos/read-all', async (req: AuthRequest, res: Response) => {
+  const studentId = studentIdOf(req);
+  if (studentId === null) { res.status(403).json({ success: false, error: '生徒データと紐づいていないアカウントです' }); return; }
+  try {
+    const db = await getDatabase();
+    const r = await db.run(`UPDATE guidance_memos SET read_at = now() WHERE student_id = ? AND read_at IS NULL`, studentId);
+    res.json({ success: true, data: { updated: r.changes } });
+  } catch (e) { console.error(e); res.status(500).json({ success: false, error: '既読化に失敗しました' }); }
+});
+router.put('/guidance-memos/:id/read', async (req: AuthRequest, res: Response) => {
+  const studentId = studentIdOf(req);
+  if (studentId === null) { res.status(403).json({ success: false, error: '生徒データと紐づいていないアカウントです' }); return; }
+  try {
+    const db = await getDatabase();
+    const r = await db.run(`UPDATE guidance_memos SET read_at = now() WHERE id = ? AND student_id = ?`, Number(req.params.id), studentId);
+    if (!r.changes) { res.status(404).json({ success: false, error: '指導メモが見つかりません' }); return; }
+    res.json({ success: true, data: { id: Number(req.params.id) } });
+  } catch (e) { console.error(e); res.status(500).json({ success: false, error: '既読化に失敗しました' }); }
+});
+router.get('/guidance-memos/unread-count', async (req: AuthRequest, res: Response) => {
+  const studentId = studentIdOf(req);
+  if (studentId === null) { res.status(403).json({ success: false, error: '生徒データと紐づいていないアカウントです' }); return; }
+  try {
+    const db = await getDatabase();
+    const row = await db.get(`SELECT COUNT(*) AS count FROM guidance_memos WHERE student_id = ? AND read_at IS NULL`, studentId);
+    res.json({ success: true, data: { count: row?.count ?? 0 } });
+  } catch (e) { console.error(e); res.status(500).json({ success: false, error: '未読数の取得に失敗しました' }); }
 });
 
 export default router;

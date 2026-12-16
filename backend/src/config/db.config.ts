@@ -208,6 +208,18 @@ async function ensureDatabaseSchema(activePool: Pool): Promise<void> {
   `);
   // Data API（anon / authenticated）からは読めないようにする。
   // Express は DATABASE_URL の接続で直接読むため影響を受けない。
+  // 指導メモの既読・保存した検索条件（追加機能）
+  await activePool.query(`ALTER TABLE public.guidance_memos ADD COLUMN IF NOT EXISTS read_at timestamptz`);
+  await activePool.query(`
+    CREATE TABLE IF NOT EXISTS public.saved_searches (
+      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      teacher_id bigint NOT NULL,
+      name text NOT NULL CHECK (btrim(name) <> ''),
+      search text NOT NULL DEFAULT '',
+      status text NOT NULL DEFAULT '',
+      job_type text NOT NULL DEFAULT '',
+      created_at timestamptz NOT NULL DEFAULT now()
+    )`);
   await activePool.query('ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY');
   await activePool.query(`
     DO $$

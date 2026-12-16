@@ -49,6 +49,7 @@ export interface GuidanceMemo {
   category: string;
   memo: string;
   next_guidance_date: string | null;
+  read_at: string | null;
   created_at: string;
 }
 
@@ -111,6 +112,12 @@ export const studentApi = {
     apiGet<GuidanceMemo[]>(
       '/student/guidance-memos'
     ),
+
+  // 指導メモ既読化
+  markGuidanceRead: (id: number) =>
+    apiPut<Saved>(`/student/guidance-memos/${id}/read`),
+  markAllGuidanceRead: () =>
+    apiPut<{ updated: number }>('/student/guidance-memos/read-all'),
 
   // 選考メモ削除
   deleteMemo: (id: number) =>
