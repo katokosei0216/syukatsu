@@ -5,6 +5,8 @@ import StudentHomePage from './pages/StudentHomePage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
+import StudentCompaniesPage from './pages/StudentCompaniesPage';
+import StudentMemosPage from './pages/StudentMemosPage';
 
 type Theme = 'light' | 'dark';
 
@@ -135,10 +137,57 @@ function App() {
 
           <main className="main-content">
             <Routes>
-              <Route path="/login" element={<StudentLoginPage />} />
-              <Route path="/" element={<RequireStudent><StudentHomePage /></RequireStudent>} />
-              <Route path="/change-password" element={<RequireStudent><ChangePasswordPage /></RequireStudent>} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              {/* 学生ログイン */}
+              <Route
+                path="/login"
+                element={<StudentLoginPage />}
+              />
+
+              {/* 学生ホーム */}
+              <Route
+                path="/"
+                element={
+                  <RequireStudent>
+                    <StudentHomePage />
+                  </RequireStudent>
+                }
+              />
+
+              {/* 志望企業管理 */}
+              <Route
+                path="/companies"
+                element={
+                  <RequireStudent>
+                    <StudentCompaniesPage />
+                  </RequireStudent>
+                }
+              />
+
+              {/* 選考メモ管理 */}
+              <Route
+                path="/memos"
+                element={
+                  <RequireStudent>
+                    <StudentMemosPage />
+                  </RequireStudent>
+                }
+              />
+
+              {/* パスワード変更 */}
+              <Route
+                path="/change-password"
+                element={
+                  <RequireStudent>
+                    <ChangePasswordPage />
+                  </RequireStudent>
+                }
+              />
+
+              {/* 存在しないURLへのアクセス */}
+              <Route
+                path="*"
+                element={<Navigate to="/" replace />}
+              />
             </Routes>
           </main>
 
