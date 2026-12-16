@@ -144,27 +144,43 @@ router.post('/reset', async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const counts = await db.transaction(async (tx) => {
-      // 生徒アカウントの紐付けを名前で覚えておく（app_users 自体は消さない）
-      const links = await tx.all<{ id: number; student_name: string }>(
-        `SELECT u.id, s.name AS student_name
-         FROM app_users u JOIN students s ON s.id = u.student_id
-         WHERE u.role = 'student'`,
+      // 旧Supabase直結時代の profiles が残っている場合、その student_id は
+      // ON DELETE SET NULL だが「生徒は student_id 必須」のCHECKがあるため、
+      // students を全削除するとCHECK違反で500になる（実際に発生）。
+      // そのため学生行は消さず、id=1..12 を名前で上書きして初期状態に戻す。
+      // app_users / profiles の紐付け（デモ生徒→田中01 id=1）もそのまま残る。
+      const hasProfiles = await tx.get<{ exists: boolean }>(
+        `SELECT to_regclass('public.profiles') IS NOT NULL AS exists`,
       );
       await tx.run('DELETE FROM selection_memos');
       await tx.run('DELETE FROM guidance_memos');
       await tx.run('DELETE FROM companies');
-      await tx.run('DELETE FROM students');
+      for (const [index, student] of STUDENTS.entries()) {
+        await tx.run(
+          `INSERT INTO students (id, name) OVERRIDING SYSTEM VALUE VALUES (?, ?)
+           ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`,
+          index + 1,
+          student.name,
+        );
+      }
+      // デモ12名以外の学生（発表中に増えた分など）を消す。
+      // profiles の生徒行が紐付いているとCHECK違反になるため先に消す。
+      if (hasProfiles?.exists) {
+        await tx.run(
+          `DELETE FROM profiles
+           WHERE student_id IS NOT NULL
+             AND student_id NOT IN (${STUDENTS.map((_, i) => i + 1).join(', ')})`,
+        );
+      }
+      await tx.run(
+        `DELETE FROM students
+         WHERE id NOT IN (${STUDENTS.map((_, i) => i + 1).join(', ')})`,
+      );
 
       let companyCount = 0;
       let memoCount = 0;
       let guidanceCount = 0;
       for (const [index, student] of STUDENTS.entries()) {
-        // 田中01 が id=1 になるよう明示idで入れる
-        await tx.run(
-          'INSERT INTO students (id, name) OVERRIDING SYSTEM VALUE VALUES (?, ?)',
-          index + 1,
-          student.name,
-        );
         const companyIds: number[] = [];
         for (const [companyName, jobType, status] of student.companies) {
           const inserted = await tx.run(
@@ -199,19 +215,10 @@ router.post('/reset', async (req: Request, res: Response) => {
           guidanceCount += 1;
         }
       }
-      // 紐付けを名前で復元する（デモ生徒 → 田中01 id=1）
-      for (const link of links) {
-        await tx.run(
-          'UPDATE app_users SET student_id = (SELECT id FROM students WHERE name = ?) WHERE id = ?',
-          link.student_name,
-          link.id,
-        );
-      }
       // 採番を続きからにする
       for (const table of ['students', 'companies', 'selection_memos', 'guidance_memos']) {
         await tx.run(
-          `SELECT setval(pg_get_serial_sequence('public.' || ?, 'id'), (SELECT COALESCE(MAX(id), 1) FROM public.${table}))`,
-          table,
+          `SELECT setval(pg_get_serial_sequence('public.${table}', 'id'), (SELECT COALESCE(MAX(id), 1) FROM public.${table}))`,
         );
       }
       return { students: STUDENTS.length, companies: companyCount, selection_memos: memoCount, guidance_memos: guidanceCount };
