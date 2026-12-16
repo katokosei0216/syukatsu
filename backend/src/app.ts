@@ -16,13 +16,14 @@ import authRoutes from './routes/auth';
 import accountsRoutes from './routes/accounts';
 import studentRoutes from './routes/student';
 import demoRoutes from './routes/demo';
+import extraRoutes from './routes/extra';
 import { authenticateToken, requireTeacher, requireStudent } from './middleware/auth';
 
 const app = express();
 
 // Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' })); // バックアップ復元JSON用
 app.use(express.urlencoded({ extended: true }));
 
 // 静的ファイル（フロントエンドのビルドファイル）
@@ -41,6 +42,8 @@ app.use('/api/accounts', authenticateToken, requireTeacher, accountsRoutes);
 app.use('/api/student', authenticateToken, requireStudent, studentRoutes);
 // デモデータリセット：教員専用
 app.use('/api/demo', authenticateToken, requireTeacher, demoRoutes);
+// 保存検索・レポート・バックアップ：教員専用
+app.use('/api/extra', authenticateToken, requireTeacher, extraRoutes);
 
 // Health check
 app.get('/api/health', (req: Request, res: Response) => {

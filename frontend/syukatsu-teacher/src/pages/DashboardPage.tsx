@@ -11,6 +11,7 @@ import type { ImportStudentsResult } from '../api/studentsApi';
 import GuidedTour, { type TourStep } from '../components/GuidedTour';
 import SelectionCalendar from '../components/SelectionCalendar';
 import { canResetDemoData, resetDemoData } from '../api/demoResetApi';
+import { listSavedSearches, createSavedSearch, deleteSavedSearch, getSelectionReport, downloadReportCsv, downloadBackup, importBackup, type SavedSearch, type SelectionReport } from '../api/extraApi';
 
 // 発表用ガイドツアーの案内順（data-tour 属性の要素を順にハイライトする）
 const TOUR_STEPS: TourStep[] = [
@@ -83,6 +84,10 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<SelectionStatus | ''>('');
   const [search, setSearch] = useState('');
+  const [jobType, setJobType] = useState('');
+  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
+  const [report, setReport] = useState<SelectionReport | null>(null);
+  const [extraMessage, setExtraMessage] = useState<string | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [pieTab, setPieTab] = useState<'status' | 'jobType' | 'offer'>('status');
   // 発表用ガイドツアー
@@ -123,6 +128,7 @@ export default function DashboardPage() {
       const filterParams: DashboardFilter = {};
       if (filter) filterParams.status = filter;
       if (debouncedSearch) filterParams.search = debouncedSearch;
+      if (jobType) filterParams.job_type = jobType;
       
       // 学生一覧取得
       const studentsData = await getDashboardStudents(filterParams);
@@ -146,7 +152,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter, debouncedSearch]);
+  }, [filter, debouncedSearch, jobType]);
 
   // データ取得は useEffect が本来の用途（画面表示時・フィルター変更時に外部からデータを取得する）
   // のため、set-state-in-effect の警告をここだけ無効化する
@@ -154,6 +160,27 @@ export default function DashboardPage() {
     // eslint-disable-next-line react/set-state-in-effect
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => { listSavedSearches().then(setSavedSearches).catch(() => undefined); }, []);
+
+  async function handleSaveSearch() {
+    const name = window.prompt('保存する検索条件の名前');
+    if (!name) return;
+    try {
+      await createSavedSearch({ name, search, status: filter, job_type: jobType });
+      setSavedSearches(await listSavedSearches());
+      setExtraMessage('検索条件を保存しました');
+    } catch { setExtraMessage('検索条件の保存に失敗しました'); }
+  }
+  async function handleImportBackup(file: File) {
+    if (!window.confirm('バックアップで現在の学生・企業・メモを置き換えます。よろしいですか？')) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const r = await importBackup(data);
+      setExtraMessage(`復元しました（学生${r.students}名・企業${r.companies}件）`);
+      await fetchData();
+    } catch { setExtraMessage('復元に失敗しました'); }
+  }
 
   // CSVダウンロード
   async function handleDownloadCSV() {
@@ -366,7 +393,7 @@ export default function DashboardPage() {
         <div className="toolbar">
           <input
             type="text"
-            placeholder="学生名を検索..."
+            placeholder="学生名・企業名・職種を検索..."
             aria-label="学生名を検索"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -383,8 +410,13 @@ export default function DashboardPage() {
               <option key={status} value={status}>{status}</option>
             ))}
           </select>
+          <input type="text" placeholder="職種で絞り込み" aria-label="職種で絞り込み" value={jobType}
+            onChange={(e) => setJobType(e.target.value)} className="form-input" />
           <button type="button" onClick={fetchData} className="btn btn-primary shrink-0 whitespace-nowrap">
             検索
+          </button>
+          <button type="button" onClick={handleSaveSearch} className="btn btn-secondary shrink-0 whitespace-nowrap">
+            ⭐ 検索を保存
           </button>
           <button type="button" onClick={handleDownloadCSV} className="btn btn-secondary shrink-0 whitespace-nowrap">
             📥 CSVエクスポート
@@ -441,6 +473,46 @@ export default function DashboardPage() {
       {tourOpen && (
         <GuidedTour steps={TOUR_STEPS} open={tourOpen} onClose={() => setTourOpen(false)} />
       )}
+
+      {savedSearches.length > 0 && (
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="text-sm">保存した検索:</span>
+          {savedSearches.map((sv) => (
+            <span key={sv.id} className="inline-flex items-center gap-1">
+              <button type="button" className="btn btn-sm btn-secondary" onClick={() => {
+                setSearch(sv.search); setJobType(sv.job_type);
+                setFilter(isSelectionStatus(sv.status) ? sv.status : '');
+              }}>{sv.name}</button>
+              <button type="button" aria-label={`${sv.name}を削除`} className="btn btn-sm btn-secondary"
+                onClick={async () => { await deleteSavedSearch(sv.id); setSavedSearches(await listSavedSearches()); }}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
+      {extraMessage && <div className="alert alert-success">{extraMessage}</div>}
+
+      <div className="card">
+        <div className="card-header"><h3 className="card-title">選考結果レポート・バックアップ</h3></div>
+        <div className="card-body space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-secondary" onClick={async () => setReport(await getSelectionReport())}>📊 レポートを表示</button>
+            <button type="button" className="btn btn-secondary" onClick={() => downloadReportCsv().catch(() => setExtraMessage('レポートCSVに失敗しました'))}>レポートCSV</button>
+            <button type="button" className="btn btn-secondary" onClick={() => downloadBackup().catch(() => setExtraMessage('バックアップに失敗しました'))}>💾 バックアップ(JSON)</button>
+            <label className="btn btn-secondary cursor-pointer">
+              復元(JSON)
+              <input type="file" accept="application/json" className="hidden"
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportBackup(f); e.target.value = ''; }} />
+            </label>
+          </div>
+          {report && (
+            <div className="text-sm space-y-1">
+              <p>学生{report.totals.students}名・企業{report.totals.companies}件・内定者{report.totals.offer_students}名・内定率{report.totals.offer_rate_percent}%・未活動{report.totals.inactive_students}名</p>
+              <p>ステータス別: {report.by_status.map((x) => `${x.status} ${x.count}件`).join(' / ') || 'なし'}</p>
+              <p>職種別: {report.by_job_type.map((x) => `${x.job_type} ${x.count}件(内定${x.offers})`).join(' / ') || 'なし'}</p>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* 統計情報 */}
       {stats && (

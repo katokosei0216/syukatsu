@@ -109,7 +109,7 @@ router.get('/stats', async (req: Request, res: Response) => {
 router.get('/students', async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
-    const { status, search } = req.query;
+    const { status, search, job_type } = req.query;
     
     let whereClause = 'WHERE 1=1';
     const params: unknown[] = [];
@@ -125,10 +125,16 @@ router.get('/students', async (req: Request, res: Response) => {
       }
     }
     
-    // 検索フィルター（学生名）
+    // 検索フィルター（学生名・企業名・職種）
     if (search) {
-      whereClause += ' AND s.name ILIKE ?';
-      params.push(`%${search}%`);
+      whereClause += ` AND (s.name ILIKE ? OR EXISTS (SELECT 1 FROM companies c
+        WHERE c.student_id = s.id AND (c.company_name ILIKE ? OR c.job_type ILIKE ?)))`;
+      params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+    }
+    // 職種フィルター
+    if (job_type) {
+      whereClause += ' AND EXISTS (SELECT 1 FROM companies c WHERE c.student_id = s.id AND c.job_type ILIKE ?)';
+      params.push(`%${job_type}%`);
     }
     
     // 学生一覧取得

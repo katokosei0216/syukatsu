@@ -153,7 +153,14 @@ export default function StudentHomePage() {
           </section>
 
           <section className="student-card">
-            <h3>先生からの指導メモ</h3>
+            <h3>先生からの指導メモ{guidanceMemos.some((g) => !g.read_at) &&
+              `（未読 ${guidanceMemos.filter((g) => !g.read_at).length} 件）`}</h3>
+            {guidanceMemos.some((g) => !g.read_at) && (
+              <button type="button" className="student-button" onClick={async () => {
+                await studentApi.markAllGuidanceRead();
+                setGuidanceMemos(await studentApi.guidanceMemos());
+              }}>すべて既読にする</button>
+            )}
 
             {guidanceMemos.length === 0 ? (
               <p>指導メモはまだありません。</p>
@@ -164,7 +171,7 @@ export default function StudentHomePage() {
                   key={g.id}
                 >
                   <div>
-                    <strong>{g.category}</strong>
+                    <strong>{g.category}{!g.read_at && ' 🔴未読'}</strong>
                     <p>{g.memo}</p>
                     {g.next_guidance_date && (
                       <p>次回指導日: {g.next_guidance_date}</p>
