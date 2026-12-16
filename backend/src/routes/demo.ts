@@ -152,6 +152,14 @@ router.post('/reset', async (req: Request, res: Response) => {
       const hasProfiles = await tx.get<{ exists: boolean }>(
         `SELECT to_regclass('public.profiles') IS NOT NULL AS exists`,
       );
+      // 保存した検索条件（PR #29）も初期状態に戻す。
+      // テーブルがまだ無い環境でも落ちないよう存在確認してから消す。
+      const hasSavedSearches = await tx.get<{ exists: boolean }>(
+        `SELECT to_regclass('public.saved_searches') IS NOT NULL AS exists`,
+      );
+      if (hasSavedSearches?.exists) {
+        await tx.run('DELETE FROM saved_searches');
+      }
       await tx.run('DELETE FROM selection_memos');
       await tx.run('DELETE FROM guidance_memos');
       await tx.run('DELETE FROM companies');
