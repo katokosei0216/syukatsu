@@ -38,7 +38,7 @@ router.get('/', async (_req: AuthRequest, res: Response) => {
     const db = await getDatabase();
     const accounts = await db.all<Account[]>(`
       SELECT ${ACCOUNT_COLUMNS}
-      FROM users u
+      FROM app_users u
       LEFT JOIN students s ON s.id = u.student_id
       ORDER BY u.id
     `);
@@ -88,7 +88,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 
     // メール重複チェック（大文字・小文字の違いだけの重複も防ぐ）
     const existing = await db.get<{ id: number }>(
-      'SELECT id FROM users WHERE email = ? COLLATE NOCASE',
+      'SELECT id FROM app_users WHERE lower(email) = lower(?)',
       [email.trim()],
     );
     if (existing) {
@@ -107,7 +107,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       }
       // 1人の学生データに複数のアカウントを紐づけると、誰のデータか分からなくなるため防ぐ
       const linked = await db.get<{ id: number }>(
-        'SELECT id FROM users WHERE student_id = ?',
+        'SELECT id FROM app_users WHERE student_id = ?',
         [student_id],
       );
       if (linked) {
@@ -118,13 +118,13 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
     const result = await db.run(
-      'INSERT INTO users (email, password_hash, role, name, student_id) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO app_users (email, password_hash, role, name, student_id) VALUES (?, ?, ?, ?, ?) RETURNING id',
       [email.trim(), passwordHash, role, name.trim(), student_id ?? null],
     );
 
     const created = await db.get<Account>(`
       SELECT ${ACCOUNT_COLUMNS}
-      FROM users u
+      FROM app_users u
       LEFT JOIN students s ON s.id = u.student_id
       WHERE u.id = ?
     `, [result.lastID]);
@@ -153,14 +153,14 @@ router.put('/:id/password', async (req: AuthRequest, res: Response) => {
     const db = await getDatabase();
     const user = id === null
       ? undefined
-      : await db.get<Pick<User, 'id'>>('SELECT id FROM users WHERE id = ?', [id]);
+      : await db.get<Pick<User, 'id'>>('SELECT id FROM app_users WHERE id = ?', [id]);
     if (!user) {
       res.status(404).json({ success: false, error: 'アカウントが見つかりません' });
       return;
     }
 
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_COST);
-    await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, user.id]);
+    await db.run('UPDATE app_users SET password_hash = ? WHERE id = ?', [passwordHash, user.id]);
     res.json({ success: true, data: { message: 'パスワードを再設定しました' } });
   } catch (err) {
     // パスワード自体はログに出さない
@@ -181,7 +181,7 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
     const db = await getDatabase();
     const user = id === null
       ? undefined
-      : await db.get<Pick<User, 'id' | 'role'>>('SELECT id, role FROM users WHERE id = ?', [id]);
+      : await db.get<Pick<User, 'id' | 'role'>>('SELECT id, role FROM app_users WHERE id = ?', [id]);
     if (!user) {
       res.status(404).json({ success: false, error: 'アカウントが見つかりません' });
       return;
@@ -192,7 +192,7 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
     }
     if (user.role === 'teacher') {
       const row = await db.get<{ count: number }>(
-        "SELECT COUNT(*) AS count FROM users WHERE role = 'teacher'",
+        "SELECT COUNT(*) AS count FROM app_users WHERE role = 'teacher'",
       );
       if (row && row.count <= 1) {
         res.status(400).json({ success: false, error: '最後の教員アカウントは削除できません' });
@@ -200,7 +200,7 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
       }
     }
 
-    await db.run('DELETE FROM users WHERE id = ?', [user.id]);
+    await db.run('DELETE FROM app_users WHERE id = ?', [user.id]);
     res.json({ success: true, data: { message: 'アカウントを削除しました' } });
   } catch (err) {
     console.error('Account delete error:', err);

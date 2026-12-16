@@ -49,7 +49,7 @@ export interface Company {
   // created_at: その会社の選考メモのうち最新の作成日時（メモがなければ null）
   next_selection_date: string | null;
   created_at: string | null;
-  // student_id で紐づく学生の名前。企業一覧API（Express / Supabase 両モード）だけが付ける
+  // student_id で紐づく学生の名前。企業一覧APIだけが付ける
   student_name?: string | null;
 }
 
@@ -76,11 +76,11 @@ export interface GuidanceMemo {
   created_at: string; // datetime
 }
 
-// ログイン用（JWT + bcrypt + users テーブル）
+// ログイン用（JWT + bcrypt + PostgreSQL の app_users テーブル）
 
 export type UserRole = 'teacher' | 'student';
 
-// users テーブルの1行（password_hash は API の返り値には含めない）
+// app_users テーブルの1行（password_hash は API の返り値には含めない）
 export interface User {
   id: number;
   email: string;

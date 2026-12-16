@@ -12,7 +12,7 @@ router.get('/', async (req: Request, res: Response) => {
     let query = `
       SELECT c.id, c.student_id, c.company_name, c.job_type, c.status,
              (SELECT sm.next_selection_date FROM selection_memos sm
-               WHERE sm.company_id = c.id AND sm.next_selection_date <> ''
+               WHERE sm.company_id = c.id AND sm.next_selection_date IS NOT NULL
                ORDER BY sm.created_at DESC, sm.id DESC LIMIT 1) AS next_selection_date,
              (SELECT MAX(sm.created_at) FROM selection_memos sm
                WHERE sm.company_id = c.id) AS created_at,
@@ -27,7 +27,7 @@ router.get('/', async (req: Request, res: Response) => {
       params.push(status);
     }
     
-    query += ' ORDER BY COALESCE(created_at, \'\') DESC, c.id DESC';
+    query += ' ORDER BY created_at DESC NULLS LAST, c.id DESC';
     
     const companies = await db.all(query, ...params);
     

@@ -19,7 +19,7 @@ router.get('/csv', async (req: Request, res: Response) => {
     }
     
     if (search) {
-      whereClause += ' AND s.name LIKE ?';
+      whereClause += ' AND s.name ILIKE ?';
       params.push(`%${search}%`);
     }
     
@@ -43,7 +43,7 @@ router.get('/csv', async (req: Request, res: Response) => {
             WHERE sm.company_id = companies.id) AS created_at
         FROM companies
         WHERE student_id = ?
-        ORDER BY COALESCE(created_at, '') DESC, id DESC
+        ORDER BY created_at DESC NULLS LAST, id DESC
       `, student.id);
       
       const companyCount = companies.length;
