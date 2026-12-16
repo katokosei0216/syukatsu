@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { getDatabase } from '../config/db.config';
-import { DashboardStats, StudentDashboardData, StalledStudent, SelectionStatus, ACTIVE_STATUSES, OFFER_STATUS, REJECTED_STATUS, STALLED_DAYS } from '../types';
+import { Company, DashboardStats, StudentDashboardData, StalledStudent, SelectionStatus, ACTIVE_STATUSES, OFFER_STATUS, REJECTED_STATUS, STALLED_DAYS } from '../types';
 
 const router = Router();
 
@@ -127,13 +127,13 @@ router.get('/students', async (req: Request, res: Response) => {
     
     // 検索フィルター（学生名）
     if (search) {
-      whereClause += ' AND s.name LIKE ?';
+      whereClause += ' AND s.name ILIKE ?';
       params.push(`%${search}%`);
     }
     
     // 学生一覧取得
-    const students = await db.all(`
-      SELECT s.id, s.name 
+    const students = await db.all<{ id: number; name: string }>(`
+      SELECT s.id, s.name
       FROM students s
       ${whereClause}
       ORDER BY s.id
@@ -143,16 +143,16 @@ router.get('/students', async (req: Request, res: Response) => {
     const studentsWithData: StudentDashboardData[] = [];
     
     for (const student of students) {
-      const companies = await db.all(`
+      const companies = await db.all<Company>(`
         SELECT id, student_id, company_name, job_type, status,
           (SELECT sm.next_selection_date FROM selection_memos sm
-            WHERE sm.company_id = companies.id AND sm.next_selection_date <> ''
+            WHERE sm.company_id = companies.id AND sm.next_selection_date IS NOT NULL
             ORDER BY sm.created_at DESC, sm.id DESC LIMIT 1) AS next_selection_date,
           (SELECT MAX(sm.created_at) FROM selection_memos sm
             WHERE sm.company_id = companies.id) AS created_at
         FROM companies
         WHERE student_id = ?
-        ORDER BY COALESCE(created_at, '') DESC, id DESC
+        ORDER BY created_at DESC NULLS LAST, id DESC
       `, student.id);
       
       // 最新の活動日を取得
@@ -201,7 +201,7 @@ router.get('/stalled', async (req: Request, res: Response) => {
           UNION ALL
           SELECT gm.created_at AS d FROM guidance_memos gm
             WHERE gm.student_id = s.id
-        )) AS lastActivityDate
+        ) AS activity) AS "lastActivityDate"
       FROM students s
       WHERE EXISTS (SELECT 1 FROM companies c WHERE c.student_id = s.id)
         AND NOT EXISTS (SELECT 1 FROM companies c WHERE c.student_id = s.id AND c.status = ?)
@@ -264,9 +264,9 @@ router.get('/upcoming', async (req: Request, res: Response) => {
       FROM selection_memos sm
       JOIN companies c ON sm.company_id = c.id
       JOIN students s ON c.student_id = s.id
-      WHERE sm.next_selection_date BETWEEN ? AND ?
+      WHERE sm.next_selection_date BETWEEN ?::date AND ?::date
         AND c.status NOT IN (?, ?)
-      GROUP BY c.id
+      GROUP BY c.id, s.id
       ORDER BY next_selection_date ASC, s.id ASC, c.id ASC
     `, from, to, OFFER_STATUS, REJECTED_STATUS);
 
@@ -318,15 +318,14 @@ router.get('/guidance-upcoming', async (req: Request, res: Response) => {
     toDate.setDate(toDate.getDate() + UPCOMING_DAYS);
     const to = formatDate(toDate);
 
-    // 期限切れも含めるため下限は付けない。日付形式（YYYY-MM-DD）でない値は除く
+    // 期限切れも含めるため下限は付けない。date 型なので形式チェックは不要
     const rows = await db.all(`
       SELECT s.id AS student_id, s.name AS student_name,
         gm.category, gm.next_guidance_date
       FROM guidance_memos gm
       JOIN students s ON gm.student_id = s.id
-      WHERE gm.next_guidance_date <> ''
-        AND gm.next_guidance_date <= ?
-        AND gm.next_guidance_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+      WHERE gm.next_guidance_date IS NOT NULL
+        AND gm.next_guidance_date <= ?::date
       ORDER BY gm.next_guidance_date ASC, s.id ASC, gm.id ASC
     `, to);
 

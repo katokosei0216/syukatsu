@@ -1,15 +1,32 @@
 # 生徒側アプリケーション
 
 就活サポートシステムの生徒側フロントエンド（React + TypeScript + Vite）。
-教員側は `frontend/syukatsu-teacher`、バックエンドはリポジトリ直下の `backend/` にあります。
+
+## 構成
+
+```text
+生徒アプリ（このフォルダ、http://localhost:5174）
+  → Expressバックエンド（リポジトリ直下 backend/、http://localhost:3001）
+    → PostgreSQL（DATABASE_URL で接続。Supabase は公開・ホスティング先）
+```
+
+フロントから Supabase / PostgreSQL へ直接接続しません。
+ログインは Express の JWT + bcrypt です。ローカル保存（SQLite `app.db`）は使いません。
+教員側は `frontend/syukatsu-teacher`（http://localhost:5173）です。
 
 ## 起動方法
+
+先にバックエンドを起動します。`backend/.env` に `DATABASE_URL`（PostgreSQL接続文字列）と
+`JWT_SECRET` が必要です。見本は `backend/.env.example` を参照してください。
+接続文字列は秘密情報なので、フロントや GitHub に入れないでください。
 
 ```bash
 cd backend
 npm install
 npm run dev
 ```
+
+次に生徒アプリを起動します。
 
 ```bash
 cd frontend/syukatsu-student
@@ -23,39 +40,26 @@ npm run dev
 
 ## 環境変数
 
-- `VITE_API_URL`: バックエンドAPIのURL（未設定時は `http://localhost:3001/api`）
-- `VITE_TEACHER_APP_URL`: 教員アプリのURL（未設定時は `http://localhost:5173`）
+見本は `.env.example` です（実値は書かないでください）。
 
-見本は `.env.example` にあります（実値は書かないでください）。
+| 環境変数 | 内容 |
+|---|---|
+| `VITE_API_URL` | Express API のURL。未設定時は `http://localhost:3001/api`。公開時は公開したバックエンドのURL + `/api` |
+| `VITE_TEACHER_APP_URL` | 教員アプリのURL。未設定時は `http://localhost:5173` |
+| `VITE_DEMO_STUDENT_EMAIL` / `VITE_DEMO_STUDENT_PASSWORD` | デモ用ワンタップログイン（任意・デモ専用アカウントだけ） |
 
-## 公開デモ（Supabaseモード）
+`VITE_SUPABASE_*` は使いません。設定が残っていても無視されます。
+`DATABASE_URL` や secret key をフロントに設定しないでください。
 
-発表で触ってもらう公開デモ用に、Express を使わずフロントから直接
-Supabase につなぐモードがあります。次の2つを**両方**設定すると
-Supabaseモードになり、どちらか未設定なら従来の Expressモード
-（ローカル開発）になります。判定は `src/lib/supabase.ts` の
-`isSupabaseMode` 1か所だけです。
+## 現在の画面
 
-- `VITE_SUPABASE_URL`: Supabase の Project URL
-- `VITE_SUPABASE_PUBLISHABLE_KEY`: Supabase の publishable key
-  （公開前提のキーで、見えるデータの範囲は RLS が決めます）
-- `VITE_TEACHER_APP_URL`: 公開した教員アプリのURL
-  （教員ログインへのリンク先。未設定時は `http://localhost:5173`）
+- 生徒ログイン（教員アカウントは弾きます）
+- 生徒用トップ（REQ-01/02 の入力画面は担当者側で実装予定）
+- パスワード変更
 
-公開時は Vercel の Environment Variables に設定してください。
-ローカルで試す場合は `.env.local` に書きます（Git には入りません）。
+## ビルド
 
-**注意**: `service_role` / secret key や Database password は
-絶対に環境変数・コード・GitHub に入れないでください。
-フロントに入れてよいのは publishable key と Project URL だけです。
-
-Supabaseモードでの動き:
-
-- ログインは Supabase Auth（メール＋パスワード）。ログイン後に
-  `profiles` を読んで役割を確認し、教員アカウントは弾きます。
-- 生徒用トップでは、自分の志望企業・選考メモ・指導メモ（閲覧のみ）を
-  一覧表示します。RLS により他人のデータは見えません。
-- パスワード変更は現在のパスワードを再ログインで確認してから
-  `supabase.auth.updateUser` で変更します。
-- ログアウトはこのブラウザだけのセッションを破棄します
-  （デモ用アカウントを共有しても他の人を巻き込みません）。
+```bash
+cd frontend/syukatsu-student
+npm run build
+```

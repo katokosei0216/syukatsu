@@ -1,47 +1,20 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-
-// Supabase接続（公開デモ用）。
+// 旧・Supabase直接接続モードは無効化済み。
 //
-// モード判定はここ1か所に集約する:
-//   環境変数 VITE_SUPABASE_URL と VITE_SUPABASE_PUBLISHABLE_KEY が
-//   両方設定されていれば Supabaseモード（公開デモ）、
-//   どちらか（または両方）未設定なら従来の Expressモード。
+// 正しい構成は「フロント（React + TypeScript）→ Expressバックエンド
+// → PostgreSQL」。Supabase は PostgreSQL の公開・ホスティング先で、
+// フロントから Supabase Auth / RLS / Data API へ直接接続しない。
+// ログイン・データ取得はすべて Express API（VITE_API_URL）を使う。
 //
-// publishable key は公開前提のキーで、データの防御は Supabase 側の
-// RLS（Row Level Security）が担う。service_role / secret key のような
-// 秘密鍵は、フロントエンドには絶対に入れないこと。
-// 実値（URL・キー）はコードに直書きせず、環境変数で渡す
-// （.env.example 参照）。
+// 既存の分岐コードを壊さないため isSupabaseMode は残すが、常に false。
+// VITE_SUPABASE_* 環境変数が残っていても無視される。
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
-const supabasePublishableKey = (
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
-)?.trim();
+import type { SupabaseClient } from '@supabase/supabase-js';
 
-export const isSupabaseMode = Boolean(supabaseUrl && supabasePublishableKey);
+export const isSupabaseMode = false;
 
-if (Boolean(supabaseUrl) !== Boolean(supabasePublishableKey)) {
-  // 片方だけ設定されているのは設定ミスの可能性が高い。
-  // その場合は安全側（従来のExpressモード）で動かす。
-  console.warn(
-    'VITE_SUPABASE_URL と VITE_SUPABASE_PUBLISHABLE_KEY は両方設定してください。' +
-      '片方だけのため、Expressモードで起動します。',
-  );
-}
-
-let client: SupabaseClient | null = null;
-
-// Supabaseクライアント（シングルトン）。
-// Expressモードでは呼ばないこと（呼ぶとエラーになる）。
-// セッションの保存・自動更新は supabase-js の標準動作に任せる。
+// 直接接続は無効化済みのため、呼ばれたらエラーにする。
 export function getSupabase(): SupabaseClient {
-  if (!isSupabaseMode || !supabaseUrl || !supabasePublishableKey) {
-    throw new Error(
-      'Supabaseモードではありません（VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY が未設定）',
-    );
-  }
-  if (!client) {
-    client = createClient(supabaseUrl, supabasePublishableKey);
-  }
-  return client;
+  throw new Error(
+    'フロントから Supabase へ直接接続するモードは無効です。Express API を使ってください。',
+  );
 }

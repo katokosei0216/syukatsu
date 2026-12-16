@@ -32,7 +32,7 @@ router.post('/login', async (req: AuthRequest, res: Response) => {
   try {
     const db = await getDatabase();
     const user = await db.get<User>(
-      'SELECT id, email, password_hash, role, name, student_id, created_at FROM users WHERE email = ?',
+      'SELECT id, email, password_hash, role, name, student_id, created_at FROM app_users WHERE email = ?',
       [email.trim()],
     );
 
@@ -109,7 +109,7 @@ router.put('/password', authenticateToken, async (req: AuthRequest, res: Respons
   try {
     const db = await getDatabase();
     const user = await db.get<User>(
-      'SELECT id, email, password_hash, role, name, student_id, created_at FROM users WHERE id = ?',
+      'SELECT id, email, password_hash, role, name, student_id, created_at FROM app_users WHERE id = ?',
       [req.user.id],
     );
     if (!user) {
@@ -124,7 +124,7 @@ router.put('/password', authenticateToken, async (req: AuthRequest, res: Respons
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, user.id]);
+    await db.run('UPDATE app_users SET password_hash = ? WHERE id = ?', [passwordHash, user.id]);
     res.json({ success: true, data: { message: 'パスワードを変更しました' } });
   } catch (err) {
     // パスワード自体はログに出さない

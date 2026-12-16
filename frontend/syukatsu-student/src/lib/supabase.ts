@@ -1,44 +1,26 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+// 旧・Supabase直接接続モードは無効化済み。
+//
+// 正しい構成は「フロント（React + TypeScript）→ Expressバックエンド
+// → PostgreSQL」。Supabase は PostgreSQL の公開・ホスティング先で、
+// フロントから Supabase Auth / RLS / Data API へ直接接続しない。
+// ログイン・データ取得はすべて Express API（VITE_API_URL）を使う。
+//
+// 既存の分岐コードを壊さないため isSupabaseMode は残すが、常に false。
+// VITE_SUPABASE_* 環境変数が残っていても無視される。
+// 下の profiles 用ヘルパーは到達不能な旧コードとして残している。
+
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthUser, UserRole } from '../types';
 
-// ============================================================
-// Supabase 接続とモード判定（判定はここ1か所に集約する）
-//
-// 公開デモ（Supabaseモード）:
-//   VITE_SUPABASE_URL と VITE_SUPABASE_PUBLISHABLE_KEY の
-//   両方が設定されている場合。フロントから直接 Supabase につなぎ、
-//   ログインは Supabase Auth、見えるデータの範囲は RLS が決める。
-//
-// ローカル開発（Expressモード）:
-//   どちらか一方でも未設定（空文字を含む）の場合。従来どおり
-//   Express API（JWT）につなぐ。
-//
-// publishable key は公開前提のキーで、コードに直書きせず
-// 環境変数で受け取る。service_role / secret key や
-// Database password は絶対にここへ入れないこと。
-// ============================================================
+export const isSupabaseMode = false;
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
-const supabasePublishableKey = (
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''
-).trim();
+export const supabase: SupabaseClient | null = null;
 
-export const isSupabaseMode = supabaseUrl !== '' && supabasePublishableKey !== '';
-
-// Expressモードではクライアントを作らない（null）。
-// セッションの保存・自動更新は supabase-js の標準動作に任せる。
-export const supabase: SupabaseClient | null = isSupabaseMode
-  ? createClient(supabaseUrl, supabasePublishableKey)
-  : null;
-
-// Supabaseモード前提の処理で使う。未設定なら分かりやすく落とす。
+// 直接接続は無効化済みのため、呼ばれたらエラーにする。
 export function getSupabaseClient(): SupabaseClient {
-  if (!supabase) {
-    throw new Error(
-      'Supabaseの環境変数（VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY）が設定されていません。',
-    );
-  }
-  return supabase;
+  throw new Error(
+    'フロントから Supabase へ直接接続するモードは無効です。Express API を使ってください。',
+  );
 }
 
 // profiles テーブルの行（role / name / student_id）。
@@ -81,7 +63,7 @@ export async function fetchOwnProfile(userId: string): Promise<ProfileRow | null
 }
 
 // Supabase Auth のユーザー + profiles 行から、画面で使う AuthUser を組み立てる。
-// id は Supabase の uuid（文字列）。Expressモードでは数値 id になる。
+// id は Supabase の uuid（文字列）。
 export function toAuthUser(
   authUserId: string,
   email: string,

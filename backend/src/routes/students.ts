@@ -3,6 +3,11 @@ import { getDatabase } from '../config/db.config';
 
 const router = Router();
 
+// Postgres の date 型では空文字を使えないため、未入力は null にする
+function normalizeDate(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
+}
+
 // CSVテキストを2次元配列に分解する
 // 引用符付きセル（カンマ・改行・"" による引用符のエスケープ）に対応する
 function parseCsv(text: string): string[][] {
@@ -93,8 +98,8 @@ router.post('/import', async (req: Request, res: Response) => {
     const errors: { row: number; message: string }[] = [];
     const seenInFile = new Set<string>();
 
-    await db.run('BEGIN TRANSACTION');
-    try {
+    // Postgres の接続プールでは、トランザクションを同じ接続で実行する必要がある
+    await db.transaction(async (tx) => {
       for (let i = 1; i < rows.length; i++) {
         const cells = rows[i];
         // 空行はスキップ
@@ -117,14 +122,10 @@ router.post('/import', async (req: Request, res: Response) => {
           continue;
         }
         seenInFile.add(name);
-        await db.run('INSERT INTO students (name) VALUES (?)', name);
+        await tx.run('INSERT INTO students (name) VALUES (?)', name);
         added++;
       }
-      await db.run('COMMIT');
-    } catch (err) {
-      await db.run('ROLLBACK');
-      throw err;
-    }
+    });
 
     res.json({
       success: true,
@@ -198,13 +199,13 @@ router.get('/:studentId/companies', async (req: Request, res: Response) => {
     const companies = await db.all(`
       SELECT id, student_id, company_name, job_type, status,
         (SELECT sm.next_selection_date FROM selection_memos sm
-          WHERE sm.company_id = companies.id AND sm.next_selection_date <> ''
+          WHERE sm.company_id = companies.id AND sm.next_selection_date IS NOT NULL
           ORDER BY sm.created_at DESC, sm.id DESC LIMIT 1) AS next_selection_date,
         (SELECT MAX(sm.created_at) FROM selection_memos sm
           WHERE sm.company_id = companies.id) AS created_at
       FROM companies
       WHERE student_id = ?
-      ORDER BY COALESCE(created_at, '') DESC, id DESC
+      ORDER BY created_at DESC NULLS LAST, id DESC
     `, studentId);
     
     res.json({ success: true, data: companies });
@@ -282,9 +283,10 @@ router.post('/:studentId/guidance-memos', async (req: Request, res: Response) =>
     }
     
     const result = await db.run(`
-      INSERT INTO guidance_memos (student_id, category, memo, next_guidance_date, created_at)
-      VALUES (?, ?, ?, ?, datetime('now', 'localtime'))
-    `, studentId, category, memo, next_guidance_date);
+      INSERT INTO guidance_memos (student_id, category, memo, next_guidance_date)
+      VALUES (?, ?, ?, ?::date)
+      RETURNING id
+    `, studentId, category || 'その他', memo, normalizeDate(next_guidance_date));
     
     const newMemo = await db.get(`
       SELECT id, student_id, category, memo, next_guidance_date, created_at
@@ -319,10 +321,10 @@ router.put('/guidance-memos/:memoId', async (req: Request, res: Response) => {
     }
     
     await db.run(`
-      UPDATE guidance_memos 
-      SET category = ?, memo = ?, next_guidance_date = ?
+      UPDATE guidance_memos
+      SET category = ?, memo = ?, next_guidance_date = ?::date
       WHERE id = ?
-    `, category, memo, next_guidance_date, memoId);
+    `, category || 'その他', memo, normalizeDate(next_guidance_date), memoId);
     
     const updatedMemo = await db.get(`
       SELECT id, student_id, category, memo, next_guidance_date, created_at
