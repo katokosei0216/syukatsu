@@ -75,3 +75,17 @@ export function requireTeacher(req: AuthRequest, res: Response, next: NextFuncti
   }
   next();
 }
+
+// 生徒だけ通すミドルウェア（authenticateToken のあとに使う）
+// 教員なら 403 を返す。生徒用APIは JWT の student_id で自分の分だけ返す。
+export function requireStudent(req: AuthRequest, res: Response, next: NextFunction): void {
+  if (!req.user) {
+    res.status(401).json({ success: false, error: 'ログインが必要です' });
+    return;
+  }
+  if (req.user.role !== 'student') {
+    res.status(403).json({ success: false, error: '生徒専用です' });
+    return;
+  }
+  next();
+}
