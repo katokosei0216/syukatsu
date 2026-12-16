@@ -44,6 +44,14 @@ export interface SelectionMemo {
   created_at: string;
 }
 
+export interface GuidanceMemo {
+  id: number;
+  category: string;
+  memo: string;
+  next_guidance_date: string | null;
+  created_at: string;
+}
+
 type Saved = {
   id: number;
 };
@@ -96,6 +104,12 @@ export const studentApi = {
     apiPut<Saved>(
       `/student/selection-memos/${id}`,
       data
+    ),
+
+  // 指導メモ一覧取得（閲覧のみ）
+  guidanceMemos: () =>
+    apiGet<GuidanceMemo[]>(
+      '/student/guidance-memos'
     ),
 
   // 選考メモ削除
