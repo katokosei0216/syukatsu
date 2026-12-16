@@ -15,6 +15,7 @@ import exportRoutes from './routes/export';
 import authRoutes from './routes/auth';
 import accountsRoutes from './routes/accounts';
 import studentRoutes from './routes/student';
+import demoRoutes from './routes/demo';
 import { authenticateToken, requireTeacher, requireStudent } from './middleware/auth';
 
 const app = express();
@@ -38,6 +39,8 @@ app.use('/api/export', authenticateToken, requireTeacher, exportRoutes);
 app.use('/api/accounts', authenticateToken, requireTeacher, accountsRoutes);
 // 生徒専用：トークン確認＋生徒だけ通す（自分のデータだけ返す）
 app.use('/api/student', authenticateToken, requireStudent, studentRoutes);
+// デモデータリセット：教員専用
+app.use('/api/demo', authenticateToken, requireTeacher, demoRoutes);
 
 // Health check
 app.get('/api/health', (req: Request, res: Response) => {

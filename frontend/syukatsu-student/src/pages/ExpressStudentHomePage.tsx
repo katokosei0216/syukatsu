@@ -6,6 +6,7 @@ import {
   studentApi,
   type StudentCompany,
   type SelectionMemo,
+  type GuidanceMemo,
 } from '../api/studentApi';
 
 export default function StudentHomePage() {
@@ -17,6 +18,9 @@ export default function StudentHomePage() {
   const [memos, setMemos] =
     useState<SelectionMemo[]>([]);
 
+  const [guidanceMemos, setGuidanceMemos] =
+    useState<GuidanceMemo[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -26,11 +30,13 @@ export default function StudentHomePage() {
     Promise.all([
       studentApi.companies(),
       studentApi.memos(),
+      studentApi.guidanceMemos(),
     ])
-      .then(([c, m]) => {
+      .then(([c, m, g]) => {
         if (active) {
           setCompanies(c);
           setMemos(m);
+          setGuidanceMemos(g);
         }
       })
       .catch((e) => {
@@ -141,6 +147,33 @@ export default function StudentHomePage() {
                   </div>
 
                   <span>{c.next_selection_date}</span>
+                </div>
+              ))
+            )}
+          </section>
+
+          <section className="student-card">
+            <h3>先生からの指導メモ</h3>
+
+            {guidanceMemos.length === 0 ? (
+              <p>指導メモはまだありません。</p>
+            ) : (
+              guidanceMemos.map((g) => (
+                <div
+                  className="student-schedule"
+                  key={g.id}
+                >
+                  <div>
+                    <strong>{g.category}</strong>
+                    <p>{g.memo}</p>
+                    {g.next_guidance_date && (
+                      <p>次回指導日: {g.next_guidance_date}</p>
+                    )}
+                  </div>
+
+                  <span>
+                    {g.created_at.slice(0, 10)}
+                  </span>
                 </div>
               ))
             )}
