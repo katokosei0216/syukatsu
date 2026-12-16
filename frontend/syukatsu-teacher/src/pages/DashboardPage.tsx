@@ -1,13 +1,50 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isAxiosError } from 'axios';
-import type { StudentDashboardData, DashboardStats, DashboardFilter, SelectionStatus, StalledStudent } from '../types';
-import { STALLED_DAYS } from '../types';
+import type { StudentDashboardData, DashboardStats, DashboardFilter, SelectionStatus, StalledStudent, GuidanceCategory } from '../types';
+import { STALLED_DAYS, GUIDANCE_DEFAULT_CATEGORY } from '../types';
 import { getDashboardStats, getDashboardStudents, getStalledStudents, getUpcomingSelections, getGuidanceUpcoming, UPCOMING_DAYS } from '../api/dashboardApi';
 import type { UpcomingSelection, GuidanceUpcoming } from '../api/dashboardApi';
 import { downloadCSV } from '../api/exportApi';
-import { importStudentsCsv } from '../api/studentsApi';
+import { importStudentsCsv, createGuidanceMemo } from '../api/studentsApi';
 import type { ImportStudentsResult } from '../api/studentsApi';
+import GuidedTour, { type TourStep } from '../components/GuidedTour';
+import SelectionCalendar from '../components/SelectionCalendar';
+import { canResetDemoData, resetDemoData } from '../api/demoResetApi';
+
+// 発表用ガイドツアーの案内順（data-tour 属性の要素を順にハイライトする）
+const TOUR_STEPS: TourStep[] = [
+  {
+    targetId: 'stats',
+    title: 'クラス全体の状況',
+    body: '総学生数・活動中・未活動・内定者・完了率が一目で分かります。',
+  },
+  {
+    targetId: 'chart',
+    title: 'クラス就活統計グラフ',
+    body: '選考ステータス別・志望職種別・内定率をグラフで確認できます。円グラフはタブで切り替えられます。',
+  },
+  {
+    targetId: 'alerts',
+    title: '直近の選考アラート',
+    body: '7日以内に選考がある学生と企業が表示されます。学生名を押すと詳細に移動します。',
+  },
+  {
+    targetId: 'calendar',
+    title: '選考カレンダー',
+    body: '次回選考日を月カレンダーで確認できます。前月・次月への切り替えもできます。',
+  },
+  {
+    targetId: 'stalled',
+    title: '要フォロー学生',
+    body: '14日以上活動がない学生が表示されます。チェックして、まとめて指導メモを付けることもできます。',
+  },
+  {
+    targetId: 'students',
+    title: '学生一覧',
+    body: '検索やステータス絞り込みができます。学生名か「詳細」から、志望企業・選考メモ・指導メモ・タイムラインを見られます。',
+  },
+];
 
 const statusOrder: SelectionStatus[] = [
   '未活動', '検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'
@@ -48,6 +85,22 @@ export default function DashboardPage() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [pieTab, setPieTab] = useState<'status' | 'jobType' | 'offer'>('status');
+  // 発表用ガイドツアー
+  const [tourOpen, setTourOpen] = useState(false);
+  // デモデータのリセット（公開デモのみ）
+  const [resetConfirming, setResetConfirming] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
+  // 要フォロー学生への一括指導メモ
+  const [bulkSelected, setBulkSelected] = useState<Set<number>>(new Set());
+  const [bulkCategory, setBulkCategory] = useState<GuidanceCategory>(GUIDANCE_DEFAULT_CATEGORY);
+  const [bulkMemo, setBulkMemo] = useState('');
+  const [bulkNextDate, setBulkNextDate] = useState('');
+  const [bulkConfirming, setBulkConfirming] = useState(false);
+  const [bulkSending, setBulkSending] = useState(false);
+  const [bulkResult, setBulkResult] = useState<string | null>(null);
+  const [bulkError, setBulkError] = useState<string | null>(null);
 
   // 検索欄の入力から300ms待ってから検索語を更新する（1文字打つたびに通信しないため）
   useEffect(() => {
@@ -134,6 +187,84 @@ export default function DashboardPage() {
       console.error('CSV import error:', err);
     } finally {
       setImporting(false);
+    }
+  }
+
+  // デモデータのリセット（公開デモのみ。画面内確認の後に実行する）
+  async function handleResetDemoData() {
+    if (resetting) return;
+    try {
+      setResetting(true);
+      setResetMessage(null);
+      setResetError(null);
+      await resetDemoData();
+      setResetConfirming(false);
+      setResetMessage('デモデータを初期状態に戻しました。');
+      await fetchData();
+    } catch (err) {
+      setResetError(err instanceof Error ? err.message : 'デモデータのリセットに失敗しました');
+      console.error('Demo reset error:', err);
+    } finally {
+      setResetting(false);
+    }
+  }
+
+  // 一括指導メモの対象チェック切り替え
+  function toggleBulkSelected(studentId: number) {
+    setBulkSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(studentId)) {
+        next.delete(studentId);
+      } else {
+        next.add(studentId);
+      }
+      return next;
+    });
+    setBulkConfirming(false);
+    setBulkResult(null);
+    setBulkError(null);
+  }
+
+  // 要フォロー学生へ同じ指導メモを一括追加（学生ごとに既存APIを呼ぶ）
+  async function handleBulkGuidanceMemo() {
+    const targets = stalledStudents.filter((s) => bulkSelected.has(s.id));
+    if (targets.length === 0 || bulkSending) return;
+    if (!bulkMemo.trim()) {
+      setBulkError('指導メモの本文を入力してください');
+      return;
+    }
+    try {
+      setBulkSending(true);
+      setBulkResult(null);
+      setBulkError(null);
+      const results = await Promise.allSettled(
+        targets.map((student) =>
+          createGuidanceMemo(student.id, {
+            category: bulkCategory,
+            memo: bulkMemo.trim(),
+            next_guidance_date: bulkNextDate,
+          }),
+        ),
+      );
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results.length - succeeded;
+      setBulkResult(
+        failed === 0
+          ? `${succeeded}名に指導メモを追加しました。`
+          : `${succeeded}名に追加しました（${failed}名は失敗しました）。`,
+      );
+      setBulkConfirming(false);
+      if (failed === 0) {
+        setBulkMemo('');
+        setBulkNextDate('');
+        setBulkSelected(new Set());
+      }
+      await fetchData();
+    } catch (err) {
+      setBulkError('一括指導メモの追加に失敗しました');
+      console.error('Bulk guidance memo error:', err);
+    } finally {
+      setBulkSending(false);
     }
   }
 
@@ -258,12 +389,62 @@ export default function DashboardPage() {
           <button type="button" onClick={handleDownloadCSV} className="btn btn-secondary shrink-0 whitespace-nowrap">
             📥 CSVエクスポート
           </button>
+          <button type="button" onClick={() => setTourOpen(true)} className="btn btn-secondary shrink-0 whitespace-nowrap">
+            ❓ 使い方
+          </button>
+          {canResetDemoData && (
+            <button
+              type="button"
+              onClick={() => {
+                setResetConfirming(true);
+                setResetMessage(null);
+                setResetError(null);
+              }}
+              className="btn btn-secondary shrink-0 whitespace-nowrap"
+            >
+              🔄 デモデータをリセット
+            </button>
+          )}
         </div>
       </div>
 
+      {/* デモデータのリセット確認・結果（公開デモのみ） */}
+      {canResetDemoData && resetConfirming && (
+        <div className="alert alert-warning">
+          <p className="mb-2">
+            デモデータを初期状態（学生12名・企業16件・選考メモ15件・指導メモ9件）に戻します。
+            今の変更はすべて消えます。よろしいですか？
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleResetDemoData}
+              disabled={resetting}
+              className="btn btn-sm btn-danger disabled:opacity-50"
+            >
+              {resetting ? 'リセット中...' : 'リセットする'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setResetConfirming(false)}
+              disabled={resetting}
+              className="btn btn-sm btn-secondary disabled:opacity-50"
+            >
+              キャンセル
+            </button>
+          </div>
+        </div>
+      )}
+      {resetMessage && <div className="alert alert-success">{resetMessage}</div>}
+      {resetError && <div className="alert alert-danger">{resetError}</div>}
+
+      {tourOpen && (
+        <GuidedTour steps={TOUR_STEPS} open={tourOpen} onClose={() => setTourOpen(false)} />
+      )}
+
       {/* 統計情報 */}
       {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4" data-tour="stats">
           <StatCard
             title="総学生数"
             value={stats.totalStudents}
@@ -294,7 +475,7 @@ export default function DashboardPage() {
 
       {/* クラス就活統計グラフ */}
       {stats && (
-        <div className="card">
+        <div className="card" data-tour="chart">
           <div className="card-header">
             <h3 className="card-title">クラス就活統計</h3>
           </div>
@@ -417,7 +598,7 @@ export default function DashboardPage() {
       )}
 
       {/* 直近の選考 */}
-      <div className="card">
+      <div className="card" data-tour="alerts">
         <div className="card-header">
           <h3 className="card-title">直近の選考（{UPCOMING_DAYS}日以内）({upcomingSelections.length}件)</h3>
         </div>
@@ -512,8 +693,11 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* 選考カレンダー */}
+      <SelectionCalendar />
+
       {/* 停滞している学生 */}
-      <div className="card">
+      <div className="card" data-tour="stalled">
         <div className="card-header">
           <h3 className="card-title">停滞している学生（{STALLED_DAYS}日以上活動なし）({stalledStudents.length}名)</h3>
         </div>
@@ -525,6 +709,17 @@ export default function DashboardPage() {
               <table className="table">
                 <thead>
                   <tr>
+                    <th>
+                      <input
+                        type="checkbox"
+                        aria-label="要フォロー学生を全員選択"
+                        checked={stalledStudents.length > 0 && stalledStudents.every(s => bulkSelected.has(s.id))}
+                        onChange={(e) => {
+                          setBulkSelected(e.target.checked ? new Set(stalledStudents.map(s => s.id)) : new Set());
+                          setBulkConfirming(false);
+                        }}
+                      />
+                    </th>
                     <th>学生名</th>
                     <th>最終活動日</th>
                     <th>経過日数</th>
@@ -533,6 +728,14 @@ export default function DashboardPage() {
                 <tbody>
                   {stalledStudents.map(student => (
                     <tr key={student.id}>
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`${student.name}を一括指導メモの対象にする`}
+                          checked={bulkSelected.has(student.id)}
+                          onChange={() => toggleBulkSelected(student.id)}
+                        />
+                      </td>
                       <td className="font-medium">
                         <Link
                           to={`/students/${student.id}`}
@@ -551,6 +754,98 @@ export default function DashboardPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {/* 要フォロー学生への一括指導メモ */}
+          {stalledStudents.length > 0 && (
+            <div className="mt-4 space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+              <h4 className="font-semibold">チェックした学生にまとめて指導メモを追加</h4>
+              {bulkResult && <div className="alert alert-success">{bulkResult}</div>}
+              {bulkError && <div className="alert alert-danger">{bulkError}</div>}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="form-label" htmlFor="bulk-category">カテゴリ</label>
+                  <select
+                    id="bulk-category"
+                    value={bulkCategory}
+                    onChange={(e) => setBulkCategory(e.target.value as GuidanceCategory)}
+                    className="form-select"
+                  >
+                    {(['履歴書', '面接', 'ES', 'その他'] as GuidanceCategory[]).map(cat => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="bulk-next-date">次回指導日（任意）</label>
+                  <input
+                    id="bulk-next-date"
+                    type="date"
+                    value={bulkNextDate}
+                    onChange={(e) => setBulkNextDate(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="form-label" htmlFor="bulk-memo">指導メモ本文</label>
+                <textarea
+                  id="bulk-memo"
+                  value={bulkMemo}
+                  onChange={(e) => {
+                    setBulkMemo(e.target.value);
+                    setBulkConfirming(false);
+                  }}
+                  rows={3}
+                  placeholder="例: 活動状況の確認のため、次回面談日程を連絡すること。"
+                  className="form-textarea"
+                />
+              </div>
+              {bulkConfirming ? (
+                <div className="alert alert-warning">
+                  <p className="mb-2">
+                    選択中の{bulkSelected.size}名（
+                    {stalledStudents.filter(s => bulkSelected.has(s.id)).map(s => s.name).join('、')}
+                    ）に同じ指導メモを追加します。よろしいですか？
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleBulkGuidanceMemo}
+                      disabled={bulkSending}
+                      className="btn btn-sm btn-primary disabled:opacity-50"
+                    >
+                      {bulkSending ? '追加中...' : '追加する'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBulkConfirming(false)}
+                      disabled={bulkSending}
+                      className="btn btn-sm btn-secondary disabled:opacity-50"
+                    >
+                      キャンセル
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!bulkMemo.trim()) {
+                      setBulkError('指導メモの本文を入力してください');
+                      return;
+                    }
+                    setBulkError(null);
+                    setBulkResult(null);
+                    setBulkConfirming(true);
+                  }}
+                  disabled={bulkSelected.size === 0 || bulkSending}
+                  className="btn btn-primary disabled:opacity-50"
+                >
+                  選択中の{bulkSelected.size}名に一括追加
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -603,7 +898,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 学生一覧 */}
-      <div className="card">
+      <div className="card" data-tour="students">
         <div className="card-header">
           <h3 className="card-title">学生一覧 ({students.length}名)</h3>
         </div>

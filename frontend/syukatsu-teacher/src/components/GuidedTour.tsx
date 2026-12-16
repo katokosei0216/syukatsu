@@ -1,0 +1,115 @@
+import { useCallback, useEffect, useState } from 'react';
+
+// 発表用ガイドツアー（外部ライブラリなし）。
+// data-tour="<id>" の要素を順番にハイライトし、説明を画面下部に表示する。
+// 吹き出しを固定位置にすることで、スマホでも崩れないようにしている。
+
+export interface TourStep {
+  targetId: string;
+  title: string;
+  body: string;
+}
+
+interface GuidedTourProps {
+  steps: TourStep[];
+  open: boolean;
+  onClose: () => void;
+}
+
+export default function GuidedTour({ steps, open, onClose }: GuidedTourProps) {
+  const [index, setIndex] = useState(0);
+
+  const clearHighlight = useCallback(() => {
+    document.querySelectorAll('[data-tour-active="true"]').forEach((el) => {
+      el.removeAttribute('data-tour-active');
+      (el as HTMLElement).style.outline = '';
+      (el as HTMLElement).style.outlineOffset = '';
+      (el as HTMLElement).style.boxShadow = '';
+    });
+  }, []);
+
+  const close = useCallback(() => {
+    clearHighlight();
+    setIndex(0);
+    onClose();
+  }, [clearHighlight, onClose]);
+
+  // 現在のステップの要素へスクロールしてハイライトする
+  // （開くたびに最初からになるよう、親側で開いている間だけマウントする）
+  useEffect(() => {
+    if (!open) return;
+    clearHighlight();
+    const step = steps[index];
+    if (!step) return;
+    const el = document.querySelector(`[data-tour="${step.targetId}"]`) as HTMLElement | null;
+    if (!el) return;
+    el.setAttribute('data-tour-active', 'true');
+    el.style.outline = '3px solid #2563eb';
+    el.style.outlineOffset = '4px';
+    el.style.boxShadow = '0 0 0 6px rgba(37, 99, 235, 0.25)';
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [open, index, steps, clearHighlight]);
+
+  // Escキーで閉じる
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, close]);
+
+  if (!open || steps.length === 0) return null;
+  const step = steps[index];
+  const isLast = index === steps.length - 1;
+
+  return (
+    <div
+      role="dialog"
+      aria-label="使い方ガイド"
+      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-md rounded-xl border border-blue-300 bg-white p-4 shadow-2xl dark:border-blue-700 dark:bg-slate-800 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-96"
+    >
+      <div className="mb-1 flex items-start justify-between gap-3">
+        <h3 className="font-bold">{step.title}</h3>
+        <button
+          type="button"
+          onClick={close}
+          aria-label="ガイドを閉じる"
+          className="shrink-0 rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+        >
+          ✕
+        </button>
+      </div>
+      <p className="mb-3 text-sm leading-relaxed">{step.body}</p>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-slate-500 dark:text-slate-400">
+          {index + 1} / {steps.length}
+        </span>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setIndex((i) => Math.max(0, i - 1))}
+            disabled={index === 0}
+            className="btn btn-sm btn-secondary disabled:opacity-50"
+          >
+            戻る
+          </button>
+          {isLast ? (
+            <button type="button" onClick={close} className="btn btn-sm btn-primary">
+              終わる
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))}
+              className="btn btn-sm btn-primary"
+            >
+              次へ
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
