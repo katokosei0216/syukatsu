@@ -17,31 +17,37 @@ import { listSavedSearches, createSavedSearch, deleteSavedSearch, getSelectionRe
 const TOUR_STEPS: TourStep[] = [
   {
     targetId: 'stats',
+    tab: 'overview',
     title: 'クラス全体の状況',
     body: '総学生数・活動中・未活動・内定者・完了率が一目で分かります。',
   },
   {
     targetId: 'chart',
+    tab: 'overview',
     title: 'クラス就活統計グラフ',
     body: '選考ステータス別・志望職種別・内定率をグラフで確認できます。円グラフはタブで切り替えられます。',
   },
   {
     targetId: 'alerts',
+    tab: 'alerts',
     title: '直近の選考アラート',
     body: '7日以内に選考がある学生と企業が表示されます。学生名を押すと詳細に移動します。',
   },
   {
     targetId: 'calendar',
+    tab: 'calendar',
     title: '選考カレンダー',
     body: '次回選考日を月カレンダーで確認できます。前月・次月への切り替えもできます。',
   },
   {
     targetId: 'stalled',
+    tab: 'alerts',
     title: '要フォロー学生',
     body: '14日以上活動がない学生が表示されます。チェックして、まとめて指導メモを付けることもできます。',
   },
   {
     targetId: 'students',
+    tab: 'students',
     title: '学生一覧',
     body: '検索やステータス絞り込みができます。学生名か「詳細」から、志望企業・選考メモ・指導メモ・タイムラインを見られます。',
   },
@@ -69,30 +75,22 @@ const barColors: Record<string, string> = {
   'お見送り': 'bg-red-500',
 };
 
-// 折りたたみ可能なカード（初期状態は閉じて画面を短くする）
-function CollapsibleCard({ title, tourId, open, onToggle, bodyClassName, children }: {
+// タブ内のセクションカード
+function SectionCard({ title, tourId, bodyClassName, children }: {
   title: string;
   tourId?: string;
-  open: boolean;
-  onToggle: () => void;
   bodyClassName?: string;
   children: ReactNode;
 }) {
   return (
     <div className="card" data-tour={tourId}>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 text-left"
-      >
-        <h3 className="card-title">{title}</h3>
-        <span className="shrink-0 text-sm text-muted">{open ? '▲ 閉じる' : '▼ 開く'}</span>
-      </button>
-      {open && <div className={bodyClassName ?? 'card-body'}>{children}</div>}
+      <h3 className="card-title">{title}</h3>
+      <div className={bodyClassName ?? 'card-body'}>{children}</div>
     </div>
   );
 }
+
+type DashboardTab = 'overview' | 'students' | 'alerts' | 'calendar' | 'admin';
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -100,10 +98,8 @@ export default function DashboardPage() {
   const [stalledStudents, setStalledStudents] = useState<StalledStudent[]>([]);
   const [upcomingSelections, setUpcomingSelections] = useState<UpcomingSelection[]>([]);
   const [guidanceUpcoming, setGuidanceUpcoming] = useState<GuidanceUpcoming[]>([]);
-  // 折りたたみセクションの開閉（初期状態はすべて閉じる）
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
-  const toggleSection = (key: string) =>
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  // 表示タブ（初期は概要で、統計とグラフがすぐ見える）
+  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   // 学生名簿CSVインポート
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
@@ -444,7 +440,7 @@ export default function DashboardPage() {
           </select>
           <input type="text" placeholder="職種で絞り込み" aria-label="職種で絞り込み" value={jobType}
             onChange={(e) => setJobType(e.target.value)} className="form-input" />
-          <button type="button" onClick={fetchData} className="btn btn-primary shrink-0 whitespace-nowrap">
+          <button type="button" onClick={() => { setActiveTab('students'); fetchData(); }} className="btn btn-primary shrink-0 whitespace-nowrap">
             検索
           </button>
           <button type="button" onClick={handleSaveSearch} className="btn btn-secondary shrink-0 whitespace-nowrap">
@@ -453,10 +449,7 @@ export default function DashboardPage() {
           <button type="button" onClick={handleDownloadCSV} className="btn btn-secondary shrink-0 whitespace-nowrap">
             📥 CSVエクスポート
           </button>
-          <button type="button" onClick={() => {
-            setOpenSections((prev) => ({ ...prev, chart: true, alerts: true, calendar: true, stalled: true }));
-            setTourOpen(true);
-          }} className="btn btn-secondary shrink-0 whitespace-nowrap">
+          <button type="button" onClick={() => setTourOpen(true)} className="btn btn-secondary shrink-0 whitespace-nowrap">
             ❓ 使い方
           </button>
           {canResetDemoData && (
@@ -506,7 +499,8 @@ export default function DashboardPage() {
       {resetError && <div className="alert alert-danger">{resetError}</div>}
 
       {tourOpen && (
-        <GuidedTour steps={TOUR_STEPS} open={tourOpen} onClose={() => setTourOpen(false)} />
+        <GuidedTour steps={TOUR_STEPS} open={tourOpen} onClose={() => setTourOpen(false)}
+          onStepChange={(step) => { if (step.tab) setActiveTab(step.tab as DashboardTab); }} />
       )}
 
       {savedSearches.length > 0 && (
@@ -515,6 +509,7 @@ export default function DashboardPage() {
           {savedSearches.map((sv) => (
             <span key={sv.id} className="inline-flex items-center gap-1">
               <button type="button" className="btn btn-sm btn-secondary" onClick={() => {
+                setActiveTab('students');
                 setSearch(sv.search); setJobType(sv.job_type);
                 setFilter(isSelectionStatus(sv.status) ? sv.status : '');
               }}>{sv.name}</button>
@@ -526,26 +521,30 @@ export default function DashboardPage() {
       )}
       {extraMessage && <div className="alert alert-success">{extraMessage}</div>}
 
-      <CollapsibleCard title="選考結果レポート・バックアップ" open={!!openSections.report} onToggle={() => toggleSection('report')} bodyClassName="card-body space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-secondary" onClick={async () => setReport(await getSelectionReport())}>📊 レポートを表示</button>
-            <button type="button" className="btn btn-secondary" onClick={() => downloadReportCsv().catch(() => setExtraMessage('レポートCSVに失敗しました'))}>レポートCSV</button>
-            <button type="button" className="btn btn-secondary" onClick={() => downloadBackup().catch(() => setExtraMessage('バックアップに失敗しました'))}>💾 バックアップ(JSON)</button>
-            <label className="btn btn-secondary cursor-pointer">
-              復元(JSON)
-              <input type="file" accept="application/json" className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportBackup(f); e.target.value = ''; }} />
-            </label>
-          </div>
-          {report && (
-            <div className="text-sm space-y-1">
-              <p>学生{report.totals.students}名・企業{report.totals.companies}件・内定者{report.totals.offer_students}名・内定率{report.totals.offer_rate_percent}%・未活動{report.totals.inactive_students}名</p>
-              <p>ステータス別: {report.by_status.map((x) => `${x.status} ${x.count}件`).join(' / ') || 'なし'}</p>
-              <p>職種別: {report.by_job_type.map((x) => `${x.job_type} ${x.count}件(内定${x.offers})`).join(' / ') || 'なし'}</p>
-            </div>
-          )}
-      </CollapsibleCard>
+      {/* タブ切り替え */}
+      <div role="tablist" aria-label="ダッシュボードの表示切り替え" className="flex gap-2 overflow-x-auto pb-1">
+        {([
+          { key: 'overview', label: '概要' },
+          { key: 'students', label: `学生 (${students.length}名)` },
+          { key: 'alerts', label: `アラート (${upcomingSelections.length + guidanceUpcoming.length + stalledStudents.length}件)` },
+          { key: 'calendar', label: 'カレンダー' },
+          { key: 'admin', label: '管理' },
+        ] as { key: DashboardTab; label: string }[]).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`btn shrink-0 whitespace-nowrap ${activeTab === tab.key ? 'btn-primary' : 'btn-secondary'}`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
       {/* 統計情報 */}
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4" data-tour="stats">
@@ -579,7 +578,7 @@ export default function DashboardPage() {
 
       {/* クラス就活統計グラフ */}
       {stats && (
-        <CollapsibleCard title="クラス就活統計" tourId="chart" open={!!openSections.chart} onToggle={() => toggleSection('chart')} bodyClassName="card-body space-y-6">
+        <SectionCard title="クラス就活統計" tourId="chart" bodyClassName="card-body space-y-6">
             {/* 内定率 */}
             <div>
               <p className="font-medium mb-1">
@@ -693,11 +692,84 @@ export default function DashboardPage() {
                 />
               )}
             </div>
-        </CollapsibleCard>
+        </SectionCard>
+      )}
+        </div>
       )}
 
+      {activeTab === 'students' && (
+      <div className="card" data-tour="students">
+        <div className="card-header">
+          <h3 className="card-title">学生一覧 ({students.length}名)</h3>
+        </div>
+        <div className="card-body">
+          <div className="table-container">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>学生名</th>
+                  <th>応募企業数</th>
+                  <th>最新ステータス</th>
+                  <th>最終更新日</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="text-center text-muted py-4">
+                      学生データがありません
+                    </td>
+                  </tr>
+                ) : (
+                  students.map(student => {
+                    const studentStatus = getStudentStatus(student);
+                    const latestDate = student.companies
+                      .map(c => c.created_at)
+                      .filter((d): d is string => d !== null)
+                      .reduce<string | undefined>((latest, d) =>
+                        latest === undefined || d > latest ? d : latest, undefined);
+                    
+                    return (
+                      <tr key={student.id}>
+                        <td className="font-medium">
+                          <Link 
+                            to={`/students/${student.id}`}
+                            className="text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
+                          >
+                            {student.name}
+                          </Link>
+                        </td>
+                        <td>{student.companies.length}</td>
+                        <td>
+                          <StatusBadge status={studentStatus} />
+                        </td>
+                        <td className="text-sm text-muted">
+                          {latestDate ? new Date(latestDate).toLocaleDateString('ja-JP') : '-'}
+                        </td>
+                        <td>
+                          <Link 
+                            to={`/students/${student.id}`}
+                            className="btn btn-sm btn-secondary"
+                          >
+                            詳細
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      )}
+
+      {activeTab === 'alerts' && (
+        <div className="space-y-6">
       {/* 直近の選考 */}
-      <CollapsibleCard title={`直近の選考（${UPCOMING_DAYS}日以内）(${upcomingSelections.length}件)`} tourId="alerts" open={!!openSections.alerts} onToggle={() => toggleSection('alerts')}>
+      <SectionCard title={`直近の選考（${UPCOMING_DAYS}日以内）(${upcomingSelections.length}件)`} tourId="alerts">
           {upcomingSelections.length === 0 ? (
             <p className="text-muted">直近{UPCOMING_DAYS}日以内に選考予定はありません</p>
           ) : (
@@ -739,10 +811,10 @@ export default function DashboardPage() {
               </table>
             </div>
           )}
-      </CollapsibleCard>
+      </SectionCard>
 
       {/* 次回指導日 */}
-      <CollapsibleCard title={`次回指導日（期限切れ・${UPCOMING_DAYS}日以内）(${guidanceUpcoming.length}件)`} open={!!openSections.guidance} onToggle={() => toggleSection('guidance')}>
+      <SectionCard title={`次回指導日（期限切れ・${UPCOMING_DAYS}日以内）(${guidanceUpcoming.length}件)`}>
           {guidanceUpcoming.length === 0 ? (
             <p className="text-muted">期限切れ・直近{UPCOMING_DAYS}日以内に次回指導日はありません</p>
           ) : (
@@ -780,15 +852,10 @@ export default function DashboardPage() {
               </table>
             </div>
           )}
-      </CollapsibleCard>
-
-      {/* 選考カレンダー */}
-      <CollapsibleCard title="選考カレンダー" tourId="calendar" open={!!openSections.calendar} onToggle={() => toggleSection('calendar')}>
-        <SelectionCalendar embedded />
-      </CollapsibleCard>
+      </SectionCard>
 
       {/* 停滞している学生 */}
-      <CollapsibleCard title={`停滞している学生（${STALLED_DAYS}日以上活動なし）(${stalledStudents.length}名)`} tourId="stalled" open={!!openSections.stalled} onToggle={() => toggleSection('stalled')}>
+      <SectionCard title={`停滞している学生（${STALLED_DAYS}日以上活動なし）(${stalledStudents.length}名)`} tourId="stalled">
           {stalledStudents.length === 0 ? (
             <p className="text-muted">停滞している学生はいません</p>
           ) : (
@@ -935,10 +1002,40 @@ export default function DashboardPage() {
               )}
             </div>
           )}
-      </CollapsibleCard>
+      </SectionCard>
+        </div>
+      )}
+
+      {activeTab === 'calendar' && (
+      <SectionCard title="選考カレンダー" tourId="calendar">
+        <SelectionCalendar embedded />
+      </SectionCard>
+      )}
+
+      {activeTab === 'admin' && (
+        <div className="space-y-6">
+      <SectionCard title="選考結果レポート・バックアップ" bodyClassName="card-body space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-secondary" onClick={async () => setReport(await getSelectionReport())}>📊 レポートを表示</button>
+            <button type="button" className="btn btn-secondary" onClick={() => downloadReportCsv().catch(() => setExtraMessage('レポートCSVに失敗しました'))}>レポートCSV</button>
+            <button type="button" className="btn btn-secondary" onClick={() => downloadBackup().catch(() => setExtraMessage('バックアップに失敗しました'))}>💾 バックアップ(JSON)</button>
+            <label className="btn btn-secondary cursor-pointer">
+              復元(JSON)
+              <input type="file" accept="application/json" className="hidden"
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportBackup(f); e.target.value = ''; }} />
+            </label>
+          </div>
+          {report && (
+            <div className="text-sm space-y-1">
+              <p>学生{report.totals.students}名・企業{report.totals.companies}件・内定者{report.totals.offer_students}名・内定率{report.totals.offer_rate_percent}%・未活動{report.totals.inactive_students}名</p>
+              <p>ステータス別: {report.by_status.map((x) => `${x.status} ${x.count}件`).join(' / ') || 'なし'}</p>
+              <p>職種別: {report.by_job_type.map((x) => `${x.job_type} ${x.count}件(内定${x.offers})`).join(' / ') || 'なし'}</p>
+            </div>
+          )}
+      </SectionCard>
 
       {/* 学生名簿CSVインポート */}
-      <CollapsibleCard title="学生名簿CSVインポート" open={!!openSections.csvImport} onToggle={() => toggleSection('csvImport')} bodyClassName="card-body space-y-4">
+      <SectionCard title="学生名簿CSVインポート" bodyClassName="card-body space-y-4">
           <p className="text-sm text-muted">
             1行目に「学生名」の列があるCSVを取り込みます（CSVエクスポートしたファイルもそのまま使えます）。
             すでに同じ名前の学生がいる場合は重複としてスキップします。
@@ -976,75 +1073,9 @@ export default function DashboardPage() {
               {importing ? '取り込み中...' : '📥 CSVを取り込む'}
             </button>
           </div>
-      </CollapsibleCard>
-
-      {/* 学生一覧 */}
-      <div className="card" data-tour="students">
-        <div className="card-header">
-          <h3 className="card-title">学生一覧 ({students.length}名)</h3>
+      </SectionCard>
         </div>
-        <div className="card-body">
-          <div className="table-container">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>学生名</th>
-                  <th>応募企業数</th>
-                  <th>最新ステータス</th>
-                  <th>最終更新日</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="text-center text-muted py-4">
-                      学生データがありません
-                    </td>
-                  </tr>
-                ) : (
-                  students.map(student => {
-                    const studentStatus = getStudentStatus(student);
-                    const latestDate = student.companies
-                      .map(c => c.created_at)
-                      .filter((d): d is string => d !== null)
-                      .reduce<string | undefined>((latest, d) =>
-                        latest === undefined || d > latest ? d : latest, undefined);
-                    
-                    return (
-                      <tr key={student.id}>
-                        <td className="font-medium">
-                          <Link 
-                            to={`/students/${student.id}`}
-                            className="text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
-                          >
-                            {student.name}
-                          </Link>
-                        </td>
-                        <td>{student.companies.length}</td>
-                        <td>
-                          <StatusBadge status={studentStatus} />
-                        </td>
-                        <td className="text-sm text-muted">
-                          {latestDate ? new Date(latestDate).toLocaleDateString('ja-JP') : '-'}
-                        </td>
-                        <td>
-                          <Link 
-                            to={`/students/${student.id}`}
-                            className="btn btn-sm btn-secondary"
-                          >
-                            詳細
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
