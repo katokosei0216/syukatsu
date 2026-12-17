@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
-import ExpressStudentHomePage from './ExpressStudentHomePage';
 import { isSupabaseMode } from '../lib/supabase';
 import { fetchStudentHomeData } from '../api/studentData';
 import { formatDateOnly, formatDateTimeTokyo } from '../lib/dateFormat';
 import type { StudentHomeData } from '../types';
+import { TEACHER_APP_URL } from '../appUrls';
 
 // 生徒用トップ（/）。
 // - Supabaseモード（公開デモ）: 自分の志望企業・選考メモ・指導メモを
@@ -13,15 +12,35 @@ import type { StudentHomeData } from '../types';
 // - Expressモード（ローカル）: 従来どおり準備中表示で、データ取得はしない。
 function StudentHomePage() {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
 
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    // ログアウト後は生徒ログインではなく最初のログイン入口へ戻る
+    window.location.href = `${TEACHER_APP_URL}/login`;
   };
 
   if (!isSupabaseMode) {
-    return <ExpressStudentHomePage />;
+    return (
+      <div className="card mx-auto my-4 w-full sm:my-12" style={{ maxWidth: 560 }}>
+        <div className="card-header">
+          <h2 className="card-title">生徒画面</h2>
+        </div>
+        <div className="card-body">
+          <p>{user ? `${user.name} さん、こんにちは。` : 'こんにちは。'}</p>
+          <p className="mt-2">生徒画面は準備中です。</p>
+          <p className="mt-2 text-sm">
+            志望企業の登録や選考メモの記録は、今後ここから使えるようになります。
+          </p>
+          <button
+            type="button"
+            className="btn btn-secondary mt-4"
+            onClick={handleLogout}
+          >
+            ログアウト
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
