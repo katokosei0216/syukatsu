@@ -23,7 +23,7 @@ function dateKey(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-export default function SelectionCalendar() {
+export default function SelectionCalendar({ embedded = false }: { embedded?: boolean }) {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -83,10 +83,10 @@ export default function SelectionCalendar() {
   while (cells.length % 7 !== 0) cells.push(null);
 
   return (
-    <div className="card" data-tour="calendar">
-      <div className="card-header">
+    <div className={embedded ? undefined : 'card'} data-tour={embedded ? undefined : 'calendar'}>
+      <div className={embedded ? 'mb-2' : 'card-header'}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="card-title">選考カレンダー</h3>
+          {!embedded && <h3 className="card-title">選考カレンダー</h3>}
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => moveMonth(-1)} className="btn btn-sm btn-secondary" aria-label="前月">
               ← 前月
@@ -103,7 +103,7 @@ export default function SelectionCalendar() {
           </div>
         </div>
       </div>
-      <div className="card-body">
+      <div className={embedded ? undefined : 'card-body'}>
         {loading ? (
           <p className="text-muted">読み込み中...</p>
         ) : error ? (
