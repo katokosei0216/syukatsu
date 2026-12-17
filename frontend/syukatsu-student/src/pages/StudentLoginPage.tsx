@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useAuth } from '../auth/useAuth';
 import { ProfileNotFoundError, RoleMismatchError } from '../auth/AuthContext';
@@ -18,10 +18,59 @@ import {
 function StudentLoginPage() {
   const { user, loading: authLoading, login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const demoAttemptedRef = useRef(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() =>
+    searchParams.get('demo') === '1' && !isDemoStudentLoginEnabled
+      ? 'デモ生徒ログインは設定されていません。'
+      : '',
+  );
   const [loading, setLoading] = useState(false);
+
+  const doLogin = async (loginEmail: string, loginPassword: string) => {
+    setError('');
+    setLoading(true);
+    try {
+      await login(loginEmail, loginPassword, 'student');
+      navigate('/', { replace: true });
+    } catch (err) {
+      if (err instanceof RoleMismatchError) {
+        setError('このアカウントは教員用です。教員ログインから入ってください。');
+      } else if (err instanceof ProfileNotFoundError) {
+        setError('このアカウントは生徒データと紐づいていません。管理者に確認してください。');
+      } else if (isAxiosError(err) && !err.response) {
+        setError('サーバーに接続できませんでした。バックエンドが起動しているか確認してください。');
+      } else if (
+        isSupabaseMode
+        && err instanceof Error
+        && err.name === 'AuthRetryableFetchError'
+      ) {
+        setError('サーバーに接続できませんでした。時間をおいて再度お試しください。');
+      } else {
+        setError('ログインできませんでした。メールアドレスとパスワードを確認してください。');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+  // 最初のログイン入口の「デモ生徒で入る」から来た場合（?demo=1）は、
+  // デモ生徒アカウントで自動ログインする。ボタン自体は入口にだけ置く。
+  useEffect(() => {
+    if (authLoading || demoAttemptedRef.current) return;
+    if (searchParams.get('demo') !== '1') return;
+    demoAttemptedRef.current = true;
+    setSearchParams({}, { replace: true });
+    if (user?.role === 'student') return;
+    if (!isDemoStudentLoginEnabled) return;
+    void Promise.resolve().then(() => doLogin(DEMO_STUDENT_EMAIL, DEMO_STUDENT_PASSWORD));
+    // doLogin は毎回作り直されるため、依存に入れると再実行される。
+    // demoAttemptedRef で1回だけにしている。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, searchParams, setSearchParams, user]);
 
   // Supabaseモードのセッション復元中はフォームを出さず待つ
   // （復元できたら下の判定で生徒用トップへ進む）
@@ -50,38 +99,6 @@ function StudentLoginPage() {
       return;
     }
     await doLogin(email.trim(), password);
-  };
-
-  // デモ生徒アカウントでワンタップログインする（通常のログイン処理を使う）
-  const handleDemoLogin = async () => {
-    await doLogin(DEMO_STUDENT_EMAIL, DEMO_STUDENT_PASSWORD);
-  };
-
-  const doLogin = async (loginEmail: string, loginPassword: string) => {
-    setError('');
-    setLoading(true);
-    try {
-      await login(loginEmail, loginPassword, 'student');
-      navigate('/', { replace: true });
-    } catch (err) {
-      if (err instanceof RoleMismatchError) {
-        setError('このアカウントは教員用です。教員ログインから入ってください。');
-      } else if (err instanceof ProfileNotFoundError) {
-        setError('このアカウントは生徒データと紐づいていません。管理者に確認してください。');
-      } else if (isAxiosError(err) && !err.response) {
-        setError('サーバーに接続できませんでした。バックエンドが起動しているか確認してください。');
-      } else if (
-        isSupabaseMode
-        && err instanceof Error
-        && err.name === 'AuthRetryableFetchError'
-      ) {
-        setError('サーバーに接続できませんでした。時間をおいて再度お試しください。');
-      } else {
-        setError('ログインできませんでした。メールアドレスとパスワードを確認してください。');
-      }
-    } finally {
-      setLoading(false);
-    }
   };
 
   return (
@@ -121,21 +138,6 @@ function StudentLoginPage() {
             {loading ? 'ログイン中…' : 'ログイン'}
           </button>
         </form>
-        {isDemoStudentLoginEnabled && (
-          <div className="mt-4">
-            <button
-              type="button"
-              className="btn btn-secondary w-full"
-              onClick={handleDemoLogin}
-              disabled={loading}
-            >
-              {loading ? 'ログイン中…' : 'デモ生徒で入る'}
-            </button>
-            <p className="mt-2 text-sm text-muted">
-              発表用デモアカウントでそのまま入れます。
-            </p>
-          </div>
-        )}
         <p className="mt-4 text-sm">
           <a href={`${TEACHER_APP_URL}/login/teacher`}>教員ログインはこちら</a>
           {' ／ '}
