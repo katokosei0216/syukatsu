@@ -31,8 +31,20 @@ function RequireTeacher({ children }: { children: ReactNode }) {
   if (!user) {
     return <Navigate to="/login" replace />;
   }
-  if (user.role !== 'teacher') {
+  if (user.role !== 'teacher' && user.role !== 'admin') {
     return <RedirectToStudentApp />;
+  }
+  return <>{children}</>;
+}
+
+// アカウント管理は管理者だけ。教員が開いたらダッシュボードへ戻す
+function RequireAdmin({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (user.role !== 'admin') {
+    return <Navigate to="/" replace />;
   }
   return <>{children}</>;
 }
@@ -43,7 +55,7 @@ function HeaderTitle() {
   const { user } = useAuth();
   const { pathname } = useLocation();
 
-  const side = user?.role === 'teacher' || pathname === '/login/teacher'
+  const side = user?.role === 'teacher' || user?.role === 'admin' || pathname === '/login/teacher'
     ? '教員側'
     : null;
 
@@ -67,7 +79,7 @@ function UserMenu() {
   return (
     <>
       <span className="hidden min-w-0 max-w-[8rem] truncate text-white xl:inline xl:text-sm">{user.name}</span>
-      {user.role === 'teacher' && (
+      {(user.role === 'teacher' || user.role === 'admin') && (
         <Link
           to="/companies"
           className="btn btn-header shrink-0 whitespace-nowrap"
@@ -75,7 +87,7 @@ function UserMenu() {
           <span className="xl:hidden">企業</span><span className="hidden xl:inline">企業一覧</span>
         </Link>
       )}
-      {user.role === 'teacher' && (
+      {user.role === 'admin' && (
         <Link
           to="/accounts"
           className="btn btn-header shrink-0 whitespace-nowrap"
@@ -189,7 +201,7 @@ function App() {
               <Route path="/students/:studentId" element={<RequireTeacher><StudentDetailPage /></RequireTeacher>} />
               <Route path="/companies" element={<RequireTeacher><CompaniesPage /></RequireTeacher>} />
               <Route path="/change-password" element={<RequireTeacher><ChangePasswordPage /></RequireTeacher>} />
-              <Route path="/accounts" element={<RequireTeacher><AccountsPage /></RequireTeacher>} />
+              <Route path="/accounts" element={<RequireAdmin><AccountsPage /></RequireAdmin>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>

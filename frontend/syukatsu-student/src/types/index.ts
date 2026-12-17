@@ -1,5 +1,5 @@
 // ログイン（認証）関連
-export type UserRole = 'teacher' | 'student';
+export type UserRole = 'admin' | 'teacher' | 'student';
 
 export interface AuthUser {
   // Expressモードでは users.id（数値）、
@@ -14,6 +14,8 @@ export interface AuthUser {
 export interface LoginRequest {
   email: string;
   password: string;
+  // ログイン入口（教員／生徒）。デモ用「適当なメアドでも入れる」判定にだけ使う
+  role?: Exclude<UserRole, 'admin'>;
 }
 
 // POST /api/auth/login が返す形（ApiResponse の data の中身）

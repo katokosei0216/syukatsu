@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { createPortal } from 'react-dom';
 
 // 教員側で共通のボタン。見た目は index.css の .btn 系クラスで統一する。
 // 既存の className に btn-primary 等が残っていても variant/size として吸収する。
@@ -57,7 +58,8 @@ function ModalShell({ title, onClose, children }: {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
+  // body直下に出して、親要素の重なり順に埋もれないようにする
+  return createPortal(
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
       onClick={onClose}
@@ -72,7 +74,8 @@ function ModalShell({ title, onClose, children }: {
         <h3 id={titleId} className="card-title mb-3">{title}</h3>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

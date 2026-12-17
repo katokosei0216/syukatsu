@@ -13,11 +13,12 @@ import studentsRoutes from './routes/students';
 import companiesRoutes from './routes/companies';
 import exportRoutes from './routes/export';
 import authRoutes from './routes/auth';
+import passkeyRoutes from './routes/passkey';
 import accountsRoutes from './routes/accounts';
 import studentRoutes from './routes/student';
 import demoRoutes from './routes/demo';
 import extraRoutes from './routes/extra';
-import { authenticateToken, requireTeacher, requireStudent } from './middleware/auth';
+import { authenticateToken, requireTeacher, requireStudent, requireAdmin } from './middleware/auth';
 
 const app = express();
 
@@ -32,12 +33,15 @@ app.use(express.static(path.join(__dirname, '../public')));
 // APIルート
 // 認証：POST /api/auth/login は公開。GET /api/auth/me は auth.ts の中でトークン必須。
 app.use('/api/auth', authRoutes);
+// 管理者パスキー（登録は管理者ログイン必須、ログインは署名検証）
+app.use('/api/auth/passkey', passkeyRoutes);
 // 教員専用：トークン確認＋教員だけ通す
 app.use('/api/dashboard', authenticateToken, requireTeacher, dashboardRoutes);
 app.use('/api/students', authenticateToken, requireTeacher, studentsRoutes);
 app.use('/api/companies', authenticateToken, requireTeacher, companiesRoutes);
 app.use('/api/export', authenticateToken, requireTeacher, exportRoutes);
-app.use('/api/accounts', authenticateToken, requireTeacher, accountsRoutes);
+// アカウント管理：管理者だけ（教員・生徒は見れない）
+app.use('/api/accounts', authenticateToken, requireAdmin, accountsRoutes);
 // 生徒専用：トークン確認＋生徒だけ通す（自分のデータだけ返す）
 app.use('/api/student', authenticateToken, requireStudent, studentRoutes);
 // デモデータリセット：教員専用

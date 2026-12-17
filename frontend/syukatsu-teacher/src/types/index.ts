@@ -77,7 +77,8 @@ export interface GuidanceMemo {
 }
 
 // ログイン（認証）関連
-export type UserRole = 'teacher' | 'student';
+// admin（管理者）はアカウント管理が見れる特別な役割。教員入口から入る
+export type UserRole = 'admin' | 'teacher' | 'student';
 
 export interface AuthUser {
   // Expressモードでは users.id（数値）、Supabaseモードでは
@@ -92,6 +93,8 @@ export interface AuthUser {
 export interface LoginRequest {
   email: string;
   password: string;
+  // ログイン入口（教員／生徒）。デモ用「適当なメアドでも入れる」判定にだけ使う
+  role?: Exclude<UserRole, 'admin'>;
 }
 
 // POST /api/auth/login が返す形（ApiResponse の data の中身）
@@ -112,7 +115,7 @@ export interface ChangePasswordResponse {
   message: string;
 }
 
-// アカウント管理（教員専用API /api/accounts）
+// アカウント管理（管理者専用API /api/accounts）
 
 // GET /api/accounts の1件（password_hash は含まれない）
 // student_name: student_id で紐づく学生の名前（紐づけがなければ null）
@@ -132,7 +135,8 @@ export interface CreateAccountRequest {
   email: string;
   name: string;
   password: string;
-  role: UserRole;
+  // 管理者はここでは作れない
+  role: Exclude<UserRole, 'admin'>;
   student_id?: number | null;
 }
 

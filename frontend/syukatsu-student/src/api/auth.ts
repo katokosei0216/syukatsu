@@ -5,6 +5,7 @@ import type {
   ChangePasswordResponse,
   LoginRequest,
   LoginResponse,
+  UserRole,
 } from '../types';
 import { clearAuth } from '../auth/tokenStorage';
 import { ProfileNotFoundError } from '../auth/AuthContext';
@@ -31,11 +32,11 @@ import {
 // （役割が違うアカウントで入ろうとしたときにログイン状態にしないため）。
 // Supabaseモードではセッション自体は supabase-js が保持するので、
 // 役割が合わない場合は AuthProvider が signOut して弾く。
-export async function login(email: string, password: string): Promise<LoginResponse> {
+export async function login(email: string, password: string, role?: Exclude<UserRole, 'admin'>): Promise<LoginResponse> {
   if (isSupabaseMode) {
     return loginWithSupabase(email, password);
   }
-  const body: LoginRequest = { email, password };
+  const body: LoginRequest = { email, password, role };
   // 呼ぶAPI：POST /api/auth/login（教員・生徒共通）
   return apiPost<LoginResponse>(API.AUTH.LOGIN, body);
 }

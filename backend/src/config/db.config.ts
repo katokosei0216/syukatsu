@@ -187,15 +187,38 @@ async function ensureDatabaseSchema(activePool: Pool): Promise<void> {
       id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
       email text NOT NULL,
       password_hash text NOT NULL,
-      role text NOT NULL CHECK (role IN ('teacher', 'student')),
+      role text NOT NULL CHECK (role IN ('admin', 'teacher', 'student')),
       name text NOT NULL CHECK (btrim(name) <> ''),
       student_id bigint REFERENCES public.students(id) ON DELETE SET NULL,
       created_at timestamptz NOT NULL DEFAULT now(),
       CHECK (
-        (role = 'teacher' AND student_id IS NULL)
+        (role IN ('admin', 'teacher') AND student_id IS NULL)
         OR role = 'student'
       )
     )
+  `);
+  // 既存DBの role チェックを管理者（admin）対応に更新する。
+  // role に触れる古いCHECK制約を外して、名前付きで付け直す（何度実行しても同じ）。
+  await activePool.query(`
+    DO $$
+    DECLARE c record;
+    BEGIN
+      FOR c IN
+        SELECT conname FROM pg_constraint
+        WHERE conrelid = 'public.app_users'::regclass
+          AND contype = 'c'
+          AND pg_get_constraintdef(oid) LIKE '%role%'
+      LOOP
+        EXECUTE format('ALTER TABLE public.app_users DROP CONSTRAINT %I', c.conname);
+      END LOOP;
+      ALTER TABLE public.app_users
+        ADD CONSTRAINT app_users_role_check
+        CHECK (role IN ('admin', 'teacher', 'student'));
+      ALTER TABLE public.app_users
+        ADD CONSTRAINT app_users_student_link_check
+        CHECK ((role IN ('admin', 'teacher') AND student_id IS NULL) OR role = 'student');
+    END
+    $$
   `);
   await activePool.query(`
     CREATE UNIQUE INDEX IF NOT EXISTS app_users_email_lower_unique
@@ -220,15 +243,37 @@ async function ensureDatabaseSchema(activePool: Pool): Promise<void> {
       job_type text NOT NULL DEFAULT '',
       created_at timestamptz NOT NULL DEFAULT now()
     )`);
+  // 管理者パスキー（WebAuthn）。公開鍵だけを保存する（秘密鍵はスマホ側）。
+  await activePool.query(`
+    CREATE TABLE IF NOT EXISTS public.admin_passkeys (
+      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      user_id bigint NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
+      credential_id text NOT NULL UNIQUE,
+      public_key text NOT NULL,
+      counter bigint NOT NULL DEFAULT 0,
+      transports text NOT NULL DEFAULT '[]',
+      created_at timestamptz NOT NULL DEFAULT now(),
+      last_used_at timestamptz
+    );
+    CREATE TABLE IF NOT EXISTS public.webauthn_challenges (
+      id text PRIMARY KEY,
+      purpose text NOT NULL CHECK (purpose IN ('register', 'login')),
+      user_id bigint REFERENCES public.app_users(id) ON DELETE CASCADE,
+      challenge text NOT NULL,
+      expires_at timestamptz NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )`);
+  await activePool.query('ALTER TABLE public.admin_passkeys ENABLE ROW LEVEL SECURITY');
+  await activePool.query('ALTER TABLE public.webauthn_challenges ENABLE ROW LEVEL SECURITY');
   await activePool.query('ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY');
   await activePool.query(`
     DO $$
     BEGIN
       IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-        REVOKE ALL ON TABLE public.app_users FROM anon;
+        REVOKE ALL ON TABLE public.app_users, public.admin_passkeys, public.webauthn_challenges FROM anon;
       END IF;
       IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-        REVOKE ALL ON TABLE public.app_users FROM authenticated;
+        REVOKE ALL ON TABLE public.app_users, public.admin_passkeys, public.webauthn_challenges FROM authenticated;
       END IF;
     END
     $$

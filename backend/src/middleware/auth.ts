@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import type { AuthPayload } from '../types';
+import { getDatabase } from '../config/db.config';
 
 // ログインの仕組み（JWT）。設計書 backend/docs/login-design.md の通り。
 // JWT_SECRET は .env に入れる。設定がなければ開発用の既定値を使う
@@ -49,6 +50,10 @@ export function authenticateToken(req: AuthRequest, res: Response, next: NextFun
 
   try {
     const payload = jwt.verify(token, JWT_SECRET) as AuthPayload;
+    if (payload.role !== 'admin' && payload.role !== 'teacher' && payload.role !== 'student') {
+      res.status(401).json({ success: false, error: 'ログインの有効期限が切れました。もう一度ログインしてください' });
+      return;
+    }
     req.user = {
       id: payload.id,
       email: payload.email,
@@ -63,13 +68,13 @@ export function authenticateToken(req: AuthRequest, res: Response, next: NextFun
 }
 
 // 教員だけ通すミドルウェア（authenticateToken のあとに使う）
-// 生徒なら 403 を返す。
+// 管理者は教員画面も使えるので通す。生徒なら 403 を返す。
 export function requireTeacher(req: AuthRequest, res: Response, next: NextFunction): void {
   if (!req.user) {
     res.status(401).json({ success: false, error: 'ログインが必要です' });
     return;
   }
-  if (req.user.role !== 'teacher') {
+  if (req.user.role !== 'teacher' && req.user.role !== 'admin') {
     res.status(403).json({ success: false, error: '教員専用です' });
     return;
   }
@@ -88,4 +93,54 @@ export function requireStudent(req: AuthRequest, res: Response, next: NextFuncti
     return;
   }
   next();
+}
+
+// 管理者として許可するメールアドレスの一覧（任意の追加制限）。
+// 環境変数 ADMIN_EMAILS にカンマ区切りで書くと、そのメールで登録された
+// role='admin' のアカウントだけが管理者として扱われる。
+// 未設定なら role='admin' のアカウントが管理者。
+export function adminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function isAllowedAdminEmail(email: string): boolean {
+  const list = adminEmails();
+  return list.length === 0 || list.includes(email.trim().toLowerCase());
+}
+
+// 管理者だけ通すミドルウェア（アカウント管理API用）。
+// トークンの role だけでなく DB の実アカウントと照合する:
+// - DB にその id があり role='admin' であること
+// - トークンのメールが DB のメールと一致すること
+//   （デモ用「適当なメアド」ログインは入力メールと実アカウントの
+//    メールが違うため、ここで必ず弾かれる）
+// - ADMIN_EMAILS が設定されていれば、その一覧に入っていること
+export async function requireAdmin(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  if (!req.user) {
+    res.status(401).json({ success: false, error: 'ログインが必要です' });
+    return;
+  }
+  if (req.user.role !== 'admin' || !isAllowedAdminEmail(req.user.email)) {
+    res.status(403).json({ success: false, error: '管理者専用です' });
+    return;
+  }
+  try {
+    const db = await getDatabase();
+    const user = await db.get<{ id: number; email: string; role: string }>(
+      'SELECT id, email, role FROM app_users WHERE id = ?',
+      [req.user.id],
+    );
+    if (!user || user.role !== 'admin'
+      || user.email.trim().toLowerCase() !== req.user.email.trim().toLowerCase()) {
+      res.status(403).json({ success: false, error: '管理者専用です' });
+      return;
+    }
+    next();
+  } catch (err) {
+    console.error('Admin check error:', err);
+    res.status(500).json({ success: false, error: '権限の確認に失敗しました' });
+  }
 }

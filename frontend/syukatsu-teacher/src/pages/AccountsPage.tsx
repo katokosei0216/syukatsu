@@ -12,6 +12,7 @@ import { getStudents } from '../api/studentsApi';
 import { useAuth } from '../auth/useAuth';
 import { isSupabaseMode } from '../lib/supabase';
 import { Button, ConfirmModal, Input, Select } from '../components/ui';
+import { isPasskeySupported, registerAdminPasskey } from '../api/passkey';
 
 // アカウント管理ページ（/accounts）。教員専用。
 // アカウントの一覧・作成・パスワード再設定・削除を行う。
@@ -40,7 +41,7 @@ function AccountsPage() {
   const [formName, setFormName] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formPassword, setFormPassword] = useState('');
-  const [formRole, setFormRole] = useState<UserRole>('student');
+  const [formRole, setFormRole] = useState<Exclude<UserRole, 'admin'>>('student');
   const [formStudentId, setFormStudentId] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -191,6 +192,32 @@ function AccountsPage() {
           {error && <div className="alert alert-danger">{error}</div>}
           {success && <div className="alert alert-success">{success}</div>}
 
+          {user?.role === 'admin' && isPasskeySupported() && (
+            <div className="mb-4">
+              <h3>管理者パスキー</h3>
+              <p>
+                この端末／スマホのパスキー（顔認証・指紋）を管理者ログイン用に登録します。
+                登録後は教員ログイン画面の「管理者はパスキーでログイン」から入れます。
+              </p>
+              <Button
+                type="button"
+                className="btn btn-secondary"
+                onClick={async () => {
+                  setError('');
+                  setSuccess('');
+                  try {
+                    await registerAdminPasskey();
+                    setSuccess('パスキーを登録しました。');
+                  } catch {
+                    setError('パスキーを登録できませんでした。もう一度お試しください。');
+                  }
+                }}
+              >
+                🔑 パスキーを登録
+              </Button>
+            </div>
+          )}
+
           <h3>アカウントを作成</h3>
           <form onSubmit={handleCreate}>
             <div className="form-group">
@@ -305,10 +332,13 @@ function AccountsPage() {
                             {isSelf ? '（自分）' : ''}
                           </td>
                           <td>{account.email}</td>
-                          <td>{account.role === 'teacher' ? '教員' : '学生'}</td>
+                          <td>{account.role === 'admin' ? '管理者' : account.role === 'teacher' ? '教員' : '学生'}</td>
                           <td>{account.student_name ?? '—'}</td>
                           <td>{account.created_at ? account.created_at.slice(0, 16) : '—'}</td>
                           <td>
+                            {account.role === 'admin' ? (
+                              <span>管理者はここでは変更できません</span>
+                            ) : (<>
                             <Button
                               type="button"
                               className="btn btn-secondary btn-sm"
@@ -328,6 +358,7 @@ function AccountsPage() {
                             >
                               {deletingId === account.id ? '削除中…' : '削除'}
                             </Button>
+                            </>)}
                           </td>
                         </tr>
                         {resetTargetId === account.id && (

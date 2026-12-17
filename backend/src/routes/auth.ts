@@ -1,8 +1,8 @@
 import { Router, Response } from 'express';
 import bcrypt from 'bcrypt';
 import { getDatabase } from '../config/db.config';
-import type { AuthUser, ChangePasswordRequest, LoginRequest, User } from '../types';
-import { authenticateToken, signToken, type AuthRequest } from '../middleware/auth';
+import type { AuthUser, ChangePasswordRequest, LoginRequest, User, UserRole } from '../types';
+import { authenticateToken, signToken, isAllowedAdminEmail, type AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
@@ -21,8 +21,14 @@ function toAuthUser(user: User): AuthUser {
 // メール＋パスワードでトークンを発行する。
 // 成功：{ success: true, data: { token, user } }
 // 失敗（メールかパスワードが違う）：401
+// デモ用: DEMO_ANY_EMAIL_LOGIN=true のときだけ、未登録の適当な
+// メールアドレス＋適当なパスワードでも入れる（発表で他の人が触る用）。
+// 既定（未設定/false）では今まで通り登録済みアカウントだけ。
+// 本番ではこの環境変数を付けない／false にすること。
+const demoAnyEmailLogin = () => process.env.DEMO_ANY_EMAIL_LOGIN === 'true';
+
 router.post('/login', async (req: AuthRequest, res: Response) => {
-  const { email, password } = req.body as LoginRequest;
+  const { email, password, role } = req.body as LoginRequest;
 
   if (!email || !password) {
     res.status(400).json({ success: false, error: 'メールアドレスとパスワードを入力してください' });
@@ -39,11 +45,68 @@ router.post('/login', async (req: AuthRequest, res: Response) => {
     // ユーザーがいない・パスワードが違うときは同じ文言にする
     // （メールが存在するかどうかを教えないため）
     if (!user) {
+      // デモ用（環境変数で有効化したときだけ）: 未登録メアドでも、
+      // 入口（教員／生徒）かドメイン（@teacher.com／@student.com）で
+      // 役割を決め、既存デモアカウントに紐づけて入れる。
+      // 登録済みメアドは対象外（パスワード確認を必ず通す）。
+      if (demoAnyEmailLogin()) {
+        const entered = email.trim().toLowerCase();
+        // 管理者メールでのデモログインは絶対にさせない
+        // （適当なメアドで管理者になりすませないため）
+        if ((process.env.ADMIN_EMAILS || '').trim() && isAllowedAdminEmail(entered)) {
+          res.status(401).json({ success: false, error: 'メールアドレスかパスワードが違います' });
+          return;
+        }
+        const demoRole: UserRole | null =
+          role === 'teacher' || role === 'student'
+            ? role
+            : entered.endsWith('@teacher.com')
+              ? 'teacher'
+              : entered.endsWith('@student.com')
+                ? 'student'
+                : null;
+        if (demoRole && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entered)) {
+          // 生徒は田中01（student_id=1）に紐づくデモ生徒を優先する
+          const demoUser = await db.get<User>(
+            `SELECT id, email, password_hash, role, name, student_id, created_at
+             FROM app_users
+             WHERE role = ? AND role IN ('teacher', 'student') ${demoRole === 'student' ? 'AND student_id IS NOT NULL' : ''}
+             ORDER BY ${demoRole === 'student' ? 'CASE WHEN student_id = 1 THEN 0 ELSE 1 END,' : ''}
+                      CASE WHEN email LIKE 'demo-%' THEN 0 ELSE 1 END, id
+             LIMIT 1`,
+            [demoRole],
+          );
+          if (demoUser) {
+            const authUser: AuthUser = {
+              id: demoUser.id,
+              email: entered,
+              name: demoUser.name,
+              role: demoUser.role,
+              student_id: demoUser.student_id,
+            };
+            const token = signToken(authUser);
+            res.json({ success: true, data: { token, user: authUser } });
+            return;
+          }
+        }
+      }
       res.status(401).json({ success: false, error: 'メールアドレスかパスワードが違います' });
       return;
     }
 
     const ok = await bcrypt.compare(password, user.password_hash);
+    // 管理者は ADMIN_EMAILS（設定時）に入っているメールだけ。
+    // 違う場合はパスワード違いと同じ文言で弾く
+    // ADMIN_PASSKEY_ONLY=true のとき、管理者はパスワードでは入れず
+    // パスキーだけになる（パスキー登録後に有効化する想定）
+    if (ok && user.role === 'admin' && process.env.ADMIN_PASSKEY_ONLY === 'true') {
+      res.status(401).json({ success: false, error: '管理者はパスキーでログインしてください' });
+      return;
+    }
+    if (ok && user.role === 'admin' && !isAllowedAdminEmail(user.email)) {
+      res.status(401).json({ success: false, error: 'メールアドレスかパスワードが違います' });
+      return;
+    }
     if (!ok) {
       res.status(401).json({ success: false, error: 'メールアドレスかパスワードが違います' });
       return;
@@ -114,6 +177,12 @@ router.put('/password', authenticateToken, async (req: AuthRequest, res: Respons
     );
     if (!user) {
       res.status(401).json({ success: false, error: 'ログインが必要です' });
+      return;
+    }
+    // デモ用「適当なメアド」で入った場合は、紐づくデモアカウントの
+    // パスワードを変えられないようにする
+    if (req.user.email !== user.email) {
+      res.status(403).json({ success: false, error: 'デモ用ログインではパスワードを変更できません' });
       return;
     }
 

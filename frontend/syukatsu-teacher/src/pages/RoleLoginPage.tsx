@@ -5,13 +5,14 @@ import { useAuth } from '../auth/useAuth';
 import { RoleMismatchError } from '../auth/AuthContext';
 import { STUDENT_APP_URL } from '../appUrls';
 import { Button, Input } from '../components/ui';
+import { isPasskeySupported } from '../api/passkey';
 
 // 教員ログイン（/login/teacher）。
 // ログインAPIは生徒と共通で、生徒アカウントで入ろうとした場合は
 // AuthProvider が RoleMismatchError を投げてログイン状態にしない。
 // 生徒ログインは別アプリ（frontend/syukatsu-student）にある。
 export function TeacherLoginPage() {
-  const { user, login } = useAuth();
+  const { user, login, loginWithPasskey } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,7 +20,7 @@ export function TeacherLoginPage() {
   const [loading, setLoading] = useState(false);
 
   // すでに教員としてログイン済みなら、ダッシュボードへ
-  if (user?.role === 'teacher') {
+  if (user?.role === 'teacher' || user?.role === 'admin') {
     return <Navigate to="/" replace />;
   }
 
@@ -42,6 +43,19 @@ export function TeacherLoginPage() {
       } else {
         setError('ログインできませんでした。メールアドレスとパスワードを確認してください。');
       }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasskey = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      await loginWithPasskey(email.trim() || undefined);
+      navigate('/', { replace: true });
+    } catch {
+      setError('パスキーでログインできませんでした。管理者のパスキーが登録されているか確認してください。');
     } finally {
       setLoading(false);
     }
@@ -84,6 +98,21 @@ export function TeacherLoginPage() {
             {loading ? 'ログイン中…' : 'ログイン'}
           </Button>
         </form>
+        {isPasskeySupported() && (
+          <div className="mt-4">
+            <Button
+              type="button"
+              className="btn btn-secondary"
+              disabled={loading}
+              onClick={handlePasskey}
+            >
+              🔑 管理者はパスキーでログイン
+            </Button>
+            <p className="mt-2 text-sm">
+              スマホのパスキー（顔認証・指紋）で入ります。メールアドレスは空でも大丈夫です。
+            </p>
+          </div>
+        )}
         <p className="mt-4 text-sm">
           <a href={`${STUDENT_APP_URL}/login`}>生徒ログインはこちら</a>
           {' ／ '}

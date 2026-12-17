@@ -22,7 +22,9 @@ export interface AuthContextValue {
   // expectedRole はログイン入口の役割（教員ログインなら 'teacher'）。
   // アカウントの role と合わなければ RoleMismatchError を投げ、
   // トークンは保存しない（ログイン状態にもならない）。
-  login: (email: string, password: string, expectedRole: UserRole) => Promise<AuthUser>;
+  login: (email: string, password: string, expectedRole: Exclude<UserRole, 'admin'>) => Promise<AuthUser>;
+  // 管理者パスキーでログインする（メールは任意）
+  loginWithPasskey: (email?: string) => Promise<AuthUser>;
   logout: () => void;
 }
 
