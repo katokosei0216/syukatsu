@@ -18,6 +18,18 @@ interface GuidedTourProps {
 
 export default function GuidedTour({ steps, open, onClose }: GuidedTourProps) {
   const [index, setIndex] = useState(0);
+  // スポットライト（対象の周りを暗くする）の位置
+  const [spot, setSpot] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+
+  const updateSpot = useCallback(() => {
+    const step = steps[index];
+    if (!step) { setSpot(null); return; }
+    const el = document.querySelector(`[data-tour="${step.targetId}"]`) as HTMLElement | null;
+    if (!el) { setSpot(null); return; }
+    const r = el.getBoundingClientRect();
+    const pad = 8;
+    setSpot({ top: r.top - pad, left: r.left - pad, width: r.width + pad * 2, height: r.height + pad * 2 });
+  }, [steps, index]);
 
   const clearHighlight = useCallback(() => {
     document.querySelectorAll('[data-tour-active="true"]').forEach((el) => {
@@ -48,7 +60,22 @@ export default function GuidedTour({ steps, open, onClose }: GuidedTourProps) {
     el.style.outlineOffset = '4px';
     el.style.boxShadow = '0 0 0 6px rgba(37, 99, 235, 0.25)';
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [open, index, steps, clearHighlight]);
+    // スムーズスクロール中もスポットライトが対象に追従するよう少しの間更新する
+    const timer = window.setInterval(updateSpot, 50);
+    const stop = window.setTimeout(() => window.clearInterval(timer), 800);
+    return () => { window.clearInterval(timer); window.clearTimeout(stop); };
+  }, [open, index, steps, clearHighlight, updateSpot]);
+
+  // スクロール・リサイズ時もスポットライトを対象に合わせる
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener('scroll', updateSpot, true);
+    window.addEventListener('resize', updateSpot);
+    return () => {
+      window.removeEventListener('scroll', updateSpot, true);
+      window.removeEventListener('resize', updateSpot);
+    };
+  }, [open, updateSpot]);
 
   // Escキーで閉じる
   useEffect(() => {
@@ -65,6 +92,22 @@ export default function GuidedTour({ steps, open, onClose }: GuidedTourProps) {
   const isLast = index === steps.length - 1;
 
   return (
+    <>
+      {/* スポットライト: 対象の周りだけ暗くして、対象を明るく目立たせる */}
+      {spot && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-40 rounded-xl"
+          style={{
+            top: spot.top,
+            left: spot.left,
+            width: spot.width,
+            height: spot.height,
+            boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.65)',
+            transition: 'top 0.3s ease, left 0.3s ease, width 0.3s ease, height 0.3s ease',
+          }}
+        />
+      )}
     <div
       role="dialog"
       aria-label="使い方ガイド"
@@ -111,5 +154,6 @@ export default function GuidedTour({ steps, open, onClose }: GuidedTourProps) {
         </div>
       </div>
     </div>
+    </>
   );
 }
