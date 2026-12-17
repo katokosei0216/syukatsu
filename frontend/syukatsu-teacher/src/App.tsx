@@ -10,6 +10,7 @@ import AccountsPage from './pages/AccountsPage';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 import { STUDENT_APP_URL } from './appUrls';
+import { Button } from './components/ui';
 
 type Theme = 'light' | 'dark';
 
@@ -48,8 +49,8 @@ function HeaderTitle() {
 
   return (
     <h1 className="min-w-0 truncate whitespace-nowrap">
-      <span className="sm:hidden">就活サポート{side ? `・${side.replace('側', '')}` : ''}</span>
-      <span className="hidden sm:inline">就活サポートシステム{side ? ` - ${side}` : ''}</span>
+      <span className="xl:hidden">就活サポート{side ? `・${side.replace('側', '')}` : ''}</span>
+      <span className="hidden xl:inline">就活サポートシステム{side ? ` - ${side}` : ''}</span>
     </h1>
   );
 }
@@ -65,36 +66,36 @@ function UserMenu() {
   };
   return (
     <>
-      <span className="hidden min-w-0 max-w-[8rem] truncate text-white sm:inline sm:text-sm">{user.name}</span>
+      <span className="hidden min-w-0 max-w-[8rem] truncate text-white xl:inline xl:text-sm">{user.name}</span>
       {user.role === 'teacher' && (
         <Link
           to="/companies"
-          className="shrink-0 whitespace-nowrap rounded-md border border-white/60 px-1.5 py-2 text-[11px] sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
+          className="btn btn-header shrink-0 whitespace-nowrap"
         >
-          <span className="sm:hidden">企業</span><span className="hidden sm:inline">企業一覧</span>
+          <span className="xl:hidden">企業</span><span className="hidden xl:inline">企業一覧</span>
         </Link>
       )}
       {user.role === 'teacher' && (
         <Link
           to="/accounts"
-          className="shrink-0 whitespace-nowrap rounded-md border border-white/60 px-1.5 py-2 text-[11px] sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
+          className="btn btn-header shrink-0 whitespace-nowrap"
         >
-          <span className="sm:hidden">アカウント</span><span className="hidden sm:inline">アカウント管理</span>
+          <span className="xl:hidden">アカウント</span><span className="hidden xl:inline">アカウント管理</span>
         </Link>
       )}
       <Link
         to="/change-password"
-        className="shrink-0 whitespace-nowrap rounded-md border border-white/60 px-1.5 py-2 text-[11px] sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
+        className="btn btn-header shrink-0 whitespace-nowrap"
       >
-        <span className="sm:hidden">パスワード</span><span className="hidden sm:inline">パスワード変更</span>
+        <span className="xl:hidden">パスワード</span><span className="hidden xl:inline">パスワード変更</span>
       </Link>
-      <button
+      <Button
         type="button"
         onClick={handleLogout}
-        className="shrink-0 whitespace-nowrap rounded-md border border-white/60 px-1.5 py-2 text-[11px] sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
+        className="btn btn-header shrink-0 whitespace-nowrap"
       >
         ログアウト
-      </button>
+      </Button>
     </>
   );
 }
@@ -165,18 +166,18 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <div className="app">
-          <header className="header flex flex-nowrap items-center gap-2 sm:gap-3">
+          <header className="header flex flex-nowrap items-center gap-2 xl:gap-3">
             <HeaderTitle />
-            <div className="header-nav flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto [justify-content:safe_flex-end] sm:gap-2">
+            <div className="header-nav flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto [justify-content:safe_flex-end] xl:gap-2">
               <UserMenu />
-              <button
+              <Button
                 type="button"
                 onClick={handleThemeToggle}
-                className="shrink-0 whitespace-nowrap rounded-md border border-white/60 px-1.5 py-2 text-[11px] sm:px-3 sm:py-1 sm:text-sm text-white hover:bg-white/10"
+                className="btn btn-header shrink-0 whitespace-nowrap"
                 aria-label={theme === 'dark' ? 'ライトモードにする' : 'ダークモードにする'}
               >
-                <span className="sm:hidden">{theme === 'dark' ? 'ライト' : 'ダーク'}</span><span className="hidden sm:inline">{theme === 'dark' ? 'ライトモード' : 'ダークモード'}</span>
-              </button>
+                <span className="xl:hidden">{theme === 'dark' ? 'ライト' : 'ダーク'}</span><span className="hidden xl:inline">{theme === 'dark' ? 'ライトモード' : 'ダークモード'}</span>
+              </Button>
             </div>
           </header>
 

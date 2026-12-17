@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Company, SelectionStatus } from '../types';
 import { getCompanies } from '../api/companiesApi';
+import { Button, Select } from '../components/ui';
 
 // フィルターの選択肢（検討中→お見送りの順）
 const filterStatuses: SelectionStatus[] = ['検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'];
@@ -93,9 +94,9 @@ export default function CompaniesPage() {
     return (
       <div className="alert alert-danger">
         {error}
-        <button type="button" onClick={fetchCompanies} className="btn btn-sm btn-secondary ml-4">
+        <Button type="button" onClick={fetchCompanies} className="btn btn-sm btn-secondary ml-4">
           再試行
-        </button>
+        </Button>
       </div>
     );
   }
@@ -114,7 +115,7 @@ export default function CompaniesPage() {
         <div className="card-body">
           <label className="form-label">ステータスでフィルター</label>
           <div className="max-w-xs">
-            <select
+            <Select
               value={statusFilter}
               onChange={(e) => handleStatusFilterChange(e.target.value)}
               className="form-select"
@@ -123,7 +124,7 @@ export default function CompaniesPage() {
               {filterStatuses.map(status => (
                 <option key={status} value={status}>{status}</option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       </div>

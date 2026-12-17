@@ -550,3 +550,108 @@ img {
     font-size: 1rem;
   }
 }
+
+/* 中間幅（〜1279px）: ヘッダーを圧縮して全ボタンが1行に収まるようにする */
+@media (max-width: 1279px) {
+  .header {
+    padding: 0.75rem 1rem;
+  }
+  .header h1 {
+    font-size: 1.125rem;
+  }
+}
+
+/* 共通ボタン・ドロップダウン（ui.tsx の Button / Select と対で使う） */
+.btn {
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.btn:focus-visible,
+.form-select:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.35);
+  outline-offset: 2px;
+}
+.btn:disabled,
+.form-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-lg {
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+}
+.btn-header {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: #ffffff;
+  padding: 0.5rem 0.375rem;
+  font-size: 11px;
+  line-height: 1.25;
+}
+.btn-header:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+@media (min-width: 640px) {
+  .btn-header {
+    padding: 0.375rem 0.5rem;
+    font-size: 0.75rem;
+  }
+}
+@media (min-width: 1280px) {
+  .btn-header {
+    padding: 0.25rem 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+.btn-ghost:hover {
+  background: var(--background-color);
+  color: var(--text-primary);
+}
+.form-select {
+  min-height: 2.5rem;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+/* スマホ・中間幅で崩れないための共通調整 */
+.card,
+.card-body,
+.main-content {
+  min-width: 0;
+}
+.card-title,
+.alert,
+.form-label {
+  overflow-wrap: anywhere;
+}
+.table td .btn {
+  margin: 0.125rem;
+}
+input[type='file'].form-input {
+  max-width: 100%;
+}
+@media (max-width: 639px) {
+  .toolbar .btn {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: 0;
+  }
+  .stats-grid > :last-child {
+    grid-column: span 2;
+  }
+  .table {
+    min-width: 520px;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .main-content {
+    padding: 1.25rem;
+  }
+  .toolbar .btn {
+    flex: 1 1 auto;
+  }
+}

@@ -11,6 +11,7 @@ import {
 import { getStudents } from '../api/studentsApi';
 import { useAuth } from '../auth/useAuth';
 import { isSupabaseMode } from '../lib/supabase';
+import { Button, Select } from '../components/ui';
 
 // アカウント管理ページ（/accounts）。教員専用。
 // アカウントの一覧・作成・パスワード再設定・削除を行う。
@@ -228,7 +229,7 @@ function AccountsPage() {
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="account-role">役割</label>
-              <select
+              <Select
                 id="account-role"
                 className="form-select"
                 value={formRole}
@@ -237,12 +238,12 @@ function AccountsPage() {
               >
                 <option value="student">学生</option>
                 <option value="teacher">教員</option>
-              </select>
+              </Select>
             </div>
             {formRole === 'student' && (
               <div className="form-group">
                 <label className="form-label" htmlFor="account-student">紐づける学生（任意）</label>
-                <select
+                <Select
                   id="account-student"
                   className="form-select"
                   value={formStudentId}
@@ -260,12 +261,12 @@ function AccountsPage() {
                       {linkedStudentIds.has(student.id) ? '（紐づけ済み）' : ''}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             )}
-            <button type="submit" className="btn btn-primary" disabled={creating}>
+            <Button type="submit" className="btn btn-primary" disabled={creating}>
               {creating ? '作成中…' : 'アカウントを作成する'}
-            </button>
+            </Button>
           </form>
         </div>
       </div>
@@ -307,7 +308,7 @@ function AccountsPage() {
                           <td>{account.student_name ?? '—'}</td>
                           <td>{account.created_at ? account.created_at.slice(0, 16) : '—'}</td>
                           <td>
-                            <button
+                            <Button
                               type="button"
                               className="btn btn-secondary btn-sm"
                               onClick={() => {
@@ -316,8 +317,8 @@ function AccountsPage() {
                               }}
                             >
                               パスワード再設定
-                            </button>{' '}
-                            <button
+                            </Button>{' '}
+                            <Button
                               type="button"
                               className="btn btn-danger btn-sm"
                               onClick={() => handleDelete(account)}
@@ -325,7 +326,7 @@ function AccountsPage() {
                               title={isSelf ? '自分自身のアカウントは削除できません' : undefined}
                             >
                               {deletingId === account.id ? '削除中…' : '削除'}
-                            </button>
+                            </Button>
                           </td>
                         </tr>
                         {resetTargetId === account.id && (
@@ -343,15 +344,15 @@ function AccountsPage() {
                                 autoComplete="new-password"
                                 disabled={resetting}
                               />{' '}
-                              <button
+                              <Button
                                 type="button"
                                 className="btn btn-primary btn-sm"
                                 onClick={() => handleResetPassword(account)}
                                 disabled={resetting}
                               >
                                 {resetting ? '再設定中…' : '再設定する'}
-                              </button>{' '}
-                              <button
+                              </Button>{' '}
+                              <Button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
                                 onClick={() => {
@@ -361,7 +362,7 @@ function AccountsPage() {
                                 disabled={resetting}
                               >
                                 キャンセル
-                              </button>
+                              </Button>
                             </td>
                           </tr>
                         )}

@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import type { Student, Company, GuidanceMemo, SelectionMemoWithCompany, GuidanceCategory } from '../types';
 import { GUIDANCE_DEFAULT_CATEGORY } from '../types';
 import { getStudent, getStudentCompanies, getStudentSelectionMemos, getStudentGuidanceMemos, createGuidanceMemo, updateGuidanceMemo, deleteGuidanceMemo } from '../api/studentsApi';
+import { Button, Select } from '../components/ui';
 
 // 指導メモの文面テンプレート。ワンタップで本文とカテゴリをセットする。
 const GUIDANCE_TEMPLATES: { label: string; category: GuidanceCategory; text: string }[] = [
@@ -229,9 +230,9 @@ export default function StudentDetailPage() {
     return (
       <div className="alert alert-danger">
         {error}
-        <button type="button" onClick={fetchStudentData} className="btn btn-sm btn-secondary ml-4">
+        <Button type="button" onClick={fetchStudentData} className="btn btn-sm btn-secondary ml-4">
           再試行
-        </button>
+        </Button>
       </div>
     );
   }
@@ -251,13 +252,16 @@ export default function StudentDetailPage() {
         <Link to="/" className="btn btn-secondary">
           ← ダッシュボードに戻る
         </Link>
-        <button
+        <Button
           type="button"
           className="btn btn-primary"
           onClick={() => window.print()}
         >
-          印刷
-        </button>
+          📄 PDFで保存（印刷）
+        </Button>
+        <span className="self-center text-sm text-muted">
+          開いた画面で送信先を「PDFに保存」にするとPDFになります
+        </span>
       </div>
 
       {/* 学生基本情報 */}
@@ -339,27 +343,27 @@ export default function StudentDetailPage() {
         </div>
         <div className="card-body">
           <div className="flex flex-wrap gap-2 mb-4">
-            <button
+            <Button
               type="button"
               onClick={() => setTimelineFilter('all')}
               className={timelineFilter === 'all' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
             >
               全部
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setTimelineFilter('selection')}
               className={timelineFilter === 'selection' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
             >
               選考メモのみ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setTimelineFilter('guidance')}
               className={timelineFilter === 'guidance' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
             >
               指導メモのみ
-            </button>
+            </Button>
           </div>
           {timelineItems.length === 0 ? (
             <p className="text-muted">表示するメモがありません</p>
@@ -400,7 +404,7 @@ export default function StudentDetailPage() {
                       {new Date(item.created_at).toLocaleDateString('ja-JP')}
                     </span>
                   </div>
-                  <p className="mb-2 whitespace-pre-wrap">{item.memo.memo}</p>
+                  <p className="mb-2 whitespace-pre-wrap break-words">{item.memo.memo}</p>
                   {item.kind === 'selection' && item.memo.next_selection_date && (
                     <p className="text-sm text-muted">
                       次回選考日: {item.memo.next_selection_date}
@@ -430,7 +434,7 @@ export default function StudentDetailPage() {
             <div className="space-y-4">
               {selectionMemos.map(memo => (
                 <div key={memo.id} className="border border-gray-200 dark:border-slate-700 rounded-lg p-4">
-                  <div className="flex justify-between items-start mb-2">
+                  <div className="flex flex-wrap justify-between items-start gap-2 mb-2">
                     <div>
                       <p className="font-medium">{memo.company_name}</p>
                       <p className="text-sm text-muted">{memo.job_type} - {memo.company_status}</p>
@@ -439,7 +443,7 @@ export default function StudentDetailPage() {
                       {new Date(memo.created_at).toLocaleDateString('ja-JP')}
                     </span>
                   </div>
-                  <p className="mb-2">{memo.memo}</p>
+                  <p className="mb-2 whitespace-pre-wrap break-words">{memo.memo}</p>
                   {memo.next_selection_date && (
                     <p className="text-sm text-muted">
                       次回選考日: {memo.next_selection_date}
@@ -472,25 +476,25 @@ export default function StudentDetailPage() {
               <p className="form-label">テンプレート</p>
               <div className="flex flex-wrap gap-2">
                 {GUIDANCE_TEMPLATES.map((template) => (
-                  <button
+                  <Button
                     key={template.label}
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => applyTemplate(template)}
                   >
                     {template.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {pendingTemplate && (
                 <div className="alert alert-warning mt-2 flex flex-wrap items-center gap-2" role="alert">
                   <span>入力中のメモ内容を「{pendingTemplate.label}」テンプレートで上書きしますか？</span>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={confirmPendingTemplate}>
+                  <Button type="button" className="btn btn-primary btn-sm" onClick={confirmPendingTemplate}>
                     上書きする
-                  </button>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPendingTemplate(null)}>
+                  </Button>
+                  <Button type="button" className="btn btn-secondary btn-sm" onClick={() => setPendingTemplate(null)}>
                     キャンセル
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -498,7 +502,7 @@ export default function StudentDetailPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="form-group">
                 <label className="form-label">カテゴリ</label>
-                <select 
+                <Select 
                   value={memoCategory} 
                   onChange={(e) => setMemoCategory(e.target.value as GuidanceCategory)}
                   className="form-select"
@@ -506,7 +510,7 @@ export default function StudentDetailPage() {
                   {(['履歴書', '面接', 'ES', 'その他'] as GuidanceCategory[]).map(cat => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               
               <div className="form-group">
@@ -522,13 +526,13 @@ export default function StudentDetailPage() {
               <div className="form-group md:col-span-1">
                 <label className="form-label">&nbsp;</label>
                 <div className="flex gap-2">
-                  <button type="submit" className="btn btn-primary flex-1">
+                  <Button type="submit" className="btn btn-primary flex-1">
                     {editingMemo ? '更新' : '追加'}
-                  </button>
+                  </Button>
                   {editingMemo && (
-                    <button type="button" onClick={resetMemoForm} className="btn btn-secondary flex-1">
+                    <Button type="button" onClick={resetMemoForm} className="btn btn-secondary flex-1">
                       キャンセル
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -553,7 +557,7 @@ export default function StudentDetailPage() {
             <div className="space-y-4">
               {guidanceMemos.map(memo => (
                 <div key={memo.id} className="border border-gray-200 dark:border-slate-700 rounded-lg p-4">
-                  <div className="flex justify-between items-start mb-2">
+                  <div className="flex flex-wrap justify-between items-start gap-2 mb-2">
                     <div>
                       <span className={`px-2 py-1 rounded text-xs font-medium mr-2 ${
                         memo.category === '履歴書' ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300' :
@@ -568,23 +572,23 @@ export default function StudentDetailPage() {
                       </span>
                     </div>
                     <div className="flex gap-2 no-print">
-                      <button
+                      <Button
                         type="button"
                         onClick={() => startEditing(memo)}
                         className="btn btn-sm btn-secondary text-xs"
                       >
                         編集
-                      </button>
-                      <button 
+                      </Button>
+                      <Button 
                         type="button"
                         onClick={() => handleDeleteMemo(memo.id)} 
                         className="btn btn-sm btn-danger text-xs"
                       >
                         削除
-                      </button>
+                      </Button>
                     </div>
                   </div>
-                  <p className="mb-2">{memo.memo}</p>
+                  <p className="mb-2 whitespace-pre-wrap break-words">{memo.memo}</p>
                   {memo.next_guidance_date && (
                     <p className="text-sm text-muted">
                       次回指導日: {memo.next_guidance_date}

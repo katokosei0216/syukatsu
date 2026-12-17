@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { changePassword } from '../api/auth';
+import { Button } from '../components/ui';
 
 // パスワード変更ページ（/change-password）。ログイン中の教員が使う。
 // 成功してもログイン状態は維持される（トークンはそのまま使える）。
@@ -103,9 +104,9 @@ function ChangePasswordPage() {
               disabled={loading}
             />
           </div>
-          <button type="submit" className="btn btn-primary" disabled={loading}>
+          <Button type="submit" className="btn btn-primary" disabled={loading}>
             {loading ? '変更中…' : 'パスワードを変更する'}
-          </button>
+          </Button>
         </form>
         <p style={{ marginTop: 16 }}>
           <Link to="/">
