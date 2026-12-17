@@ -227,6 +227,9 @@ export default function DashboardPage() {
       await resetDemoData();
       setResetConfirming(false);
       setResetMessage('デモデータを初期状態に戻しました。');
+      // リセットで保存した検索も消えるため、チップ表示をすぐ空にして再取得する
+      setSavedSearches([]);
+      listSavedSearches().then(setSavedSearches).catch(() => undefined);
       await fetchData();
     } catch (err) {
       setResetError(err instanceof Error ? err.message : 'デモデータのリセットに失敗しました');
