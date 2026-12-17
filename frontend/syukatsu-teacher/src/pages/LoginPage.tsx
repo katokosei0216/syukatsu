@@ -15,7 +15,9 @@ import { Button } from '../components/ui';
 // 「教員ですか？生徒ですか？」と聞いて、教員ログイン（/login/teacher）と
 // 生徒アプリの生徒ログインに分かれる。
 // 発表用に、この入口自身のURLのQRコード（スマホで読み取って入れる）と、
-// 環境変数が設定されている場合だけデモ教員ワンタップログインを表示する。
+// 環境変数が設定されている場合だけデモ教員・デモ生徒ワンタップログインを表示する。
+// デモ生徒は生徒アプリの /login?demo=1 へ送り、生徒アプリ側で
+// デモ生徒アカウント（生徒アプリの環境変数）で自動ログインする。
 function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
@@ -98,14 +100,23 @@ function LoginPage() {
         {isDemoTeacherLoginEnabled && (
           <div className="mt-6">
             {demoError && <div className="alert alert-danger">{demoError}</div>}
-            <Button
-              type="button"
-              className="btn btn-secondary btn-lg w-full"
-              onClick={handleDemoLogin}
-              disabled={demoLoading}
-            >
-              {demoLoading ? 'ログイン中…' : 'デモ教員で入る'}
-            </Button>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Button
+                type="button"
+                className="btn btn-secondary btn-lg w-full"
+                onClick={handleDemoLogin}
+                disabled={demoLoading}
+              >
+                {demoLoading ? 'ログイン中…' : 'デモ教員で入る'}
+              </Button>
+              <a
+                href={`${STUDENT_APP_URL}/login?demo=1`}
+                className="btn btn-secondary btn-lg w-full"
+                aria-disabled={demoLoading}
+              >
+                デモ生徒で入る
+              </a>
+            </div>
             <p className="mt-2 text-sm text-muted">
               発表用デモアカウントでそのまま入れます。
             </p>
