@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from './ui';
 
 // 発表用ガイドツアー（外部ライブラリなし）。
 // data-tour="<id>" の要素を順番にハイライトし、説明を画面下部に表示する。
@@ -132,14 +133,14 @@ export default function GuidedTour({ steps, open, onClose, onStepChange }: Guide
     >
       <div className="mb-1 flex items-start justify-between gap-3">
         <h3 className="font-bold">{step.title}</h3>
-        <button
+        <Button
           type="button"
           onClick={close}
           aria-label="ガイドを閉じる"
-          className="shrink-0 rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+          className="btn btn-ghost btn-sm shrink-0"
         >
           ✕
-        </button>
+        </Button>
       </div>
       <p className="mb-3 text-sm leading-relaxed">{step.body}</p>
       <div className="flex items-center justify-between gap-2">
@@ -147,26 +148,26 @@ export default function GuidedTour({ steps, open, onClose, onStepChange }: Guide
           {index + 1} / {steps.length}
         </span>
         <div className="flex gap-2">
-          <button
+          <Button
             type="button"
             onClick={() => setIndex((i) => Math.max(0, i - 1))}
             disabled={index === 0}
             className="btn btn-sm btn-secondary disabled:opacity-50"
           >
             戻る
-          </button>
+          </Button>
           {isLast ? (
-            <button type="button" onClick={close} className="btn btn-sm btn-primary">
+            <Button type="button" onClick={close} className="btn btn-sm btn-primary">
               終わる
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
               type="button"
               onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))}
               className="btn btn-sm btn-primary"
             >
               次へ
-            </button>
+            </Button>
           )}
         </div>
       </div>

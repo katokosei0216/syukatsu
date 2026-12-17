@@ -12,6 +12,7 @@ import GuidedTour, { type TourStep } from '../components/GuidedTour';
 import SelectionCalendar from '../components/SelectionCalendar';
 import { canResetDemoData, resetDemoData } from '../api/demoResetApi';
 import { listSavedSearches, createSavedSearch, deleteSavedSearch, getSelectionReport, downloadReportCsv, downloadBackup, importBackup, type SavedSearch, type SelectionReport } from '../api/extraApi';
+import { Button, Select } from '../components/ui';
 
 // 発表用ガイドツアーの案内順（data-tour 属性の要素を順にハイライトする）
 const TOUR_STEPS: TourStep[] = [
@@ -407,9 +408,9 @@ export default function DashboardPage() {
     return (
       <div className="alert alert-danger">
         {error}
-        <button type="button" onClick={fetchData} className="btn btn-sm btn-secondary ml-4">
+        <Button type="button" onClick={fetchData} className="btn btn-sm btn-secondary ml-4">
           再試行
-        </button>
+        </Button>
       </div>
     );
   }
@@ -427,7 +428,7 @@ export default function DashboardPage() {
             onChange={(e) => setSearch(e.target.value)}
             className="form-input"
           />
-          <select
+          <Select
             value={filter}
             onChange={(e) => handleFilterChange(e.target.value)}
             aria-label="ステータスでフィルター"
@@ -437,23 +438,23 @@ export default function DashboardPage() {
             {statusOrder.map(status => (
               <option key={status} value={status}>{status}</option>
             ))}
-          </select>
+          </Select>
           <input type="text" placeholder="職種で絞り込み" aria-label="職種で絞り込み" value={jobType}
             onChange={(e) => setJobType(e.target.value)} className="form-input" />
-          <button type="button" onClick={() => { setActiveTab('students'); fetchData(); }} className="btn btn-primary shrink-0 whitespace-nowrap">
+          <Button type="button" onClick={() => { setActiveTab('students'); fetchData(); }} className="btn btn-primary shrink-0 whitespace-nowrap">
             検索
-          </button>
-          <button type="button" onClick={handleSaveSearch} className="btn btn-secondary shrink-0 whitespace-nowrap">
+          </Button>
+          <Button type="button" onClick={handleSaveSearch} className="btn btn-secondary shrink-0 whitespace-nowrap">
             ⭐ 検索を保存
-          </button>
-          <button type="button" onClick={handleDownloadCSV} className="btn btn-secondary shrink-0 whitespace-nowrap">
+          </Button>
+          <Button type="button" onClick={handleDownloadCSV} className="btn btn-secondary shrink-0 whitespace-nowrap">
             📥 CSVエクスポート
-          </button>
-          <button type="button" onClick={() => setTourOpen(true)} className="btn btn-secondary shrink-0 whitespace-nowrap">
+          </Button>
+          <Button type="button" onClick={() => setTourOpen(true)} className="btn btn-secondary shrink-0 whitespace-nowrap">
             ❓ 使い方
-          </button>
+          </Button>
           {canResetDemoData && (
-            <button
+            <Button
               type="button"
               onClick={() => {
                 setResetConfirming(true);
@@ -463,7 +464,7 @@ export default function DashboardPage() {
               className="btn btn-secondary shrink-0 whitespace-nowrap"
             >
               🔄 デモデータをリセット
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -476,22 +477,22 @@ export default function DashboardPage() {
             今の変更はすべて消えます。よろしいですか？
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
               onClick={handleResetDemoData}
               disabled={resetting}
               className="btn btn-sm btn-danger disabled:opacity-50"
             >
               {resetting ? 'リセット中...' : 'リセットする'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setResetConfirming(false)}
               disabled={resetting}
               className="btn btn-sm btn-secondary disabled:opacity-50"
             >
               キャンセル
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -508,13 +509,13 @@ export default function DashboardPage() {
           <span className="text-sm">保存した検索:</span>
           {savedSearches.map((sv) => (
             <span key={sv.id} className="inline-flex items-center gap-1">
-              <button type="button" className="btn btn-sm btn-secondary" onClick={() => {
+              <Button type="button" className="btn btn-sm btn-secondary" onClick={() => {
                 setActiveTab('students');
                 setSearch(sv.search); setJobType(sv.job_type);
                 setFilter(isSelectionStatus(sv.status) ? sv.status : '');
-              }}>{sv.name}</button>
-              <button type="button" aria-label={`${sv.name}を削除`} className="btn btn-sm btn-secondary"
-                onClick={async () => { await deleteSavedSearch(sv.id); setSavedSearches(await listSavedSearches()); }}>×</button>
+              }}>{sv.name}</Button>
+              <Button type="button" aria-label={`${sv.name}を削除`} className="btn btn-sm btn-secondary"
+                onClick={async () => { await deleteSavedSearch(sv.id); setSavedSearches(await listSavedSearches()); }}>×</Button>
             </span>
           ))}
         </div>
@@ -530,7 +531,7 @@ export default function DashboardPage() {
           { key: 'calendar', label: 'カレンダー' },
           { key: 'admin', label: '管理' },
         ] as { key: DashboardTab; label: string }[]).map((tab) => (
-          <button
+          <Button
             key={tab.key}
             type="button"
             role="tab"
@@ -539,7 +540,7 @@ export default function DashboardPage() {
             className={`btn shrink-0 whitespace-nowrap ${activeTab === tab.key ? 'btn-primary' : 'btn-secondary'}`}
           >
             {tab.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -547,7 +548,7 @@ export default function DashboardPage() {
         <div className="space-y-6">
       {/* 統計情報 */}
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4" data-tour="stats">
+        <div className="stats-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" data-tour="stats">
           <StatCard
             title="総学生数"
             value={stats.totalStudents}
@@ -638,27 +639,27 @@ export default function DashboardPage() {
             <div>
               <h4 className="font-semibold mb-2">円グラフ</h4>
               <div className="flex flex-wrap gap-2 mb-4">
-                <button
+                <Button
                   type="button"
                   onClick={() => setPieTab('status')}
                   className={pieTab === 'status' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                 >
                   選考ステータス別
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => setPieTab('jobType')}
                   className={pieTab === 'jobType' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                 >
                   志望職種別
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => setPieTab('offer')}
                   className={pieTab === 'offer' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                 >
                   内定率
-                </button>
+                </Button>
               </div>
               {pieTab === 'status' && (
                 <PieChart
@@ -920,7 +921,7 @@ export default function DashboardPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="form-label" htmlFor="bulk-category">カテゴリ</label>
-                  <select
+                  <Select
                     id="bulk-category"
                     value={bulkCategory}
                     onChange={(e) => setBulkCategory(e.target.value as GuidanceCategory)}
@@ -929,7 +930,7 @@ export default function DashboardPage() {
                     {(['履歴書', '面接', 'ES', 'その他'] as GuidanceCategory[]).map(cat => (
                       <option key={cat} value={cat}>{cat}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="form-label" htmlFor="bulk-next-date">次回指導日（任意）</label>
@@ -964,26 +965,26 @@ export default function DashboardPage() {
                     ）に同じ指導メモを追加します。よろしいですか？
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <button
+                    <Button
                       type="button"
                       onClick={handleBulkGuidanceMemo}
                       disabled={bulkSending}
                       className="btn btn-sm btn-primary disabled:opacity-50"
                     >
                       {bulkSending ? '追加中...' : '追加する'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       onClick={() => setBulkConfirming(false)}
                       disabled={bulkSending}
                       className="btn btn-sm btn-secondary disabled:opacity-50"
                     >
                       キャンセル
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     if (!bulkMemo.trim()) {
@@ -998,7 +999,7 @@ export default function DashboardPage() {
                   className="btn btn-primary disabled:opacity-50"
                 >
                   選択中の{bulkSelected.size}名に一括追加
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -1016,9 +1017,9 @@ export default function DashboardPage() {
         <div className="space-y-6">
       <SectionCard title="選考結果レポート・バックアップ" bodyClassName="card-body space-y-3">
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-secondary" onClick={async () => setReport(await getSelectionReport())}>📊 レポートを表示</button>
-            <button type="button" className="btn btn-secondary" onClick={() => downloadReportCsv().catch(() => setExtraMessage('レポートCSVに失敗しました'))}>レポートCSV</button>
-            <button type="button" className="btn btn-secondary" onClick={() => downloadBackup().catch(() => setExtraMessage('バックアップに失敗しました'))}>💾 バックアップ(JSON)</button>
+            <Button type="button" className="btn btn-secondary" onClick={async () => setReport(await getSelectionReport())}>📊 レポートを表示</Button>
+            <Button type="button" className="btn btn-secondary" onClick={() => downloadReportCsv().catch(() => setExtraMessage('レポートCSVに失敗しました'))}>レポートCSV</Button>
+            <Button type="button" className="btn btn-secondary" onClick={() => downloadBackup().catch(() => setExtraMessage('バックアップに失敗しました'))}>💾 バックアップ(JSON)</Button>
             <label className="btn btn-secondary cursor-pointer">
               復元(JSON)
               <input type="file" accept="application/json" className="hidden"
@@ -1026,7 +1027,7 @@ export default function DashboardPage() {
             </label>
           </div>
           {report && (
-            <div className="text-sm space-y-1">
+            <div className="text-sm space-y-1 break-words">
               <p>学生{report.totals.students}名・企業{report.totals.companies}件・内定者{report.totals.offer_students}名・内定率{report.totals.offer_rate_percent}%・未活動{report.totals.inactive_students}名</p>
               <p>ステータス別: {report.by_status.map((x) => `${x.status} ${x.count}件`).join(' / ') || 'なし'}</p>
               <p>職種別: {report.by_job_type.map((x) => `${x.job_type} ${x.count}件(内定${x.offers})`).join(' / ') || 'なし'}</p>
@@ -1064,14 +1065,14 @@ export default function DashboardPage() {
               }}
               className="form-input"
             />
-            <button
+            <Button
               type="button"
               onClick={handleImportCsv}
               disabled={!importFile || importing}
               className="btn btn-primary shrink-0 whitespace-nowrap disabled:opacity-50"
             >
               {importing ? '取り込み中...' : '📥 CSVを取り込む'}
-            </button>
+            </Button>
           </div>
       </SectionCard>
         </div>
@@ -1125,7 +1126,7 @@ function PieChart({ entries, unit }: { entries: { label: string; value: number; 
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <svg width="280" height="280" viewBox="0 0 200 200" role="img" aria-label="円グラフ">
+      <svg className="h-auto max-w-full" width="280" height="280" viewBox="0 0 200 200" role="img" aria-label="円グラフ">
         {slices.length === 1 ? (
           <>
             <circle cx={cx} cy={cy} r={r} fill={slices[0].color} />
@@ -1189,11 +1190,11 @@ function BarRow({ label, value, max, colorClass }: { label: string; value: numbe
   const width = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
     <div className="flex items-center gap-2 mb-2">
-      <span className="w-24 shrink-0 text-sm">{label}</span>
+      <span className="w-20 shrink-0 break-words text-sm sm:w-24">{label}</span>
       <div className="flex-1 bg-slate-100 dark:bg-slate-700 rounded-full h-4 overflow-hidden">
         <div className={`h-4 rounded-full ${colorClass}`} style={{ width: `${width}%` }} />
       </div>
-      <span className="w-12 shrink-0 text-sm text-right font-medium">{value}社</span>
+      <span className="w-10 shrink-0 text-sm text-right font-medium sm:w-12">{value}社</span>
     </div>
   );
 }

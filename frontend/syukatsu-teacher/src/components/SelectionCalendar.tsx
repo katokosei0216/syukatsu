@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getCompanies } from '../api/companiesApi';
 import type { Company } from '../types';
+import { Button } from './ui';
 
 // 選考カレンダー：各企業の次回選考日（selection_memos の最新の日付）を
 // 月カレンダー形式で表示する。データは既存の企業一覧APIを使うため、
@@ -87,19 +88,19 @@ export default function SelectionCalendar({ embedded = false }: { embedded?: boo
       <div className={embedded ? 'mb-2' : 'card-header'}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           {!embedded && <h3 className="card-title">選考カレンダー</h3>}
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => moveMonth(-1)} className="btn btn-sm btn-secondary" aria-label="前月">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button type="button" onClick={() => moveMonth(-1)} className="btn btn-sm btn-secondary" aria-label="前月">
               ← 前月
-            </button>
-            <span className="min-w-24 text-center font-bold">
+            </Button>
+            <span className="min-w-20 text-center font-bold sm:min-w-24">
               {viewYear}年{viewMonth + 1}月
             </span>
-            <button type="button" onClick={goToday} className="btn btn-sm btn-secondary">
+            <Button type="button" onClick={goToday} className="btn btn-sm btn-secondary">
               今月
-            </button>
-            <button type="button" onClick={() => moveMonth(1)} className="btn btn-sm btn-secondary" aria-label="次月">
+            </Button>
+            <Button type="button" onClick={() => moveMonth(1)} className="btn btn-sm btn-secondary" aria-label="次月">
               次月 →
-            </button>
+            </Button>
           </div>
         </div>
       </div>

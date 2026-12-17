@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 import { useAuth } from '../auth/useAuth';
 import { RoleMismatchError } from '../auth/AuthContext';
 import { STUDENT_APP_URL } from '../appUrls';
+import { Button } from '../components/ui';
 
 // 教員ログイン（/login/teacher）。
 // ログインAPIは生徒と共通で、生徒アカウントで入ろうとした場合は
@@ -79,9 +80,9 @@ export function TeacherLoginPage() {
               disabled={loading}
             />
           </div>
-          <button type="submit" className="btn btn-primary" disabled={loading}>
+          <Button type="submit" className="btn btn-primary" disabled={loading}>
             {loading ? 'ログイン中…' : 'ログイン'}
-          </button>
+          </Button>
         </form>
         <p className="mt-4 text-sm">
           <a href={`${STUDENT_APP_URL}/login`}>生徒ログインはこちら</a>
