@@ -11,7 +11,7 @@ import {
 import { getStudents } from '../api/studentsApi';
 import { useAuth } from '../auth/useAuth';
 import { isSupabaseMode } from '../lib/supabase';
-import { Button, Select } from '../components/ui';
+import { Button, ConfirmModal, Input, Select } from '../components/ui';
 
 // アカウント管理ページ（/accounts）。教員専用。
 // アカウントの一覧・作成・パスワード再設定・削除を行う。
@@ -50,6 +50,8 @@ function AccountsPage() {
   const [resetting, setResetting] = useState(false);
 
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  // アカウント削除の確認モーダル（対象アカウント）
+  const [deleteTarget, setDeleteTarget] = useState<Account | null>(null);
 
   const fetchData = useCallback(async () => {
     // Supabaseモード（公開デモ）ではアカウント管理は使えないので取得しない
@@ -135,11 +137,9 @@ function AccountsPage() {
     }
   };
 
-  const handleDelete = async (account: Account) => {
-    const ok = window.confirm(
-      `アカウント「${account.name}（${account.email}）」を削除しますか？\n学生データ自体は消えません。このアカウントではログインできなくなります。`,
-    );
-    if (!ok) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    const account = deleteTarget;
     setError('');
     setSuccess('');
     setDeletingId(account.id);
@@ -155,6 +155,7 @@ function AccountsPage() {
       setError(errorMessage(err, 'アカウントを削除できませんでした。もう一度お試しください。'));
     } finally {
       setDeletingId(null);
+      setDeleteTarget(null);
     }
   };
 
@@ -194,7 +195,7 @@ function AccountsPage() {
           <form onSubmit={handleCreate}>
             <div className="form-group">
               <label className="form-label" htmlFor="account-name">名前</label>
-              <input
+              <Input
                 id="account-name"
                 type="text"
                 className="form-input"
@@ -205,7 +206,7 @@ function AccountsPage() {
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="account-email">メールアドレス</label>
-              <input
+              <Input
                 id="account-email"
                 type="email"
                 className="form-input"
@@ -217,7 +218,7 @@ function AccountsPage() {
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="account-password">初期パスワード（8文字以上）</label>
-              <input
+              <Input
                 id="account-password"
                 type="password"
                 className="form-input"
@@ -321,7 +322,7 @@ function AccountsPage() {
                             <Button
                               type="button"
                               className="btn btn-danger btn-sm"
-                              onClick={() => handleDelete(account)}
+                              onClick={() => setDeleteTarget(account)}
                               disabled={isSelf || deletingId === account.id}
                               title={isSelf ? '自分自身のアカウントは削除できません' : undefined}
                             >
@@ -335,7 +336,7 @@ function AccountsPage() {
                               <label className="form-label" htmlFor={`reset-password-${account.id}`}>
                                 「{account.name}」の新しいパスワード（8文字以上）
                               </label>
-                              <input
+                              <Input
                                 id={`reset-password-${account.id}`}
                                 type="password"
                                 className="form-input"
@@ -378,6 +379,17 @@ function AccountsPage() {
           </p>
         </div>
       </div>
+      {deleteTarget && (
+        <ConfirmModal
+          title="アカウントを削除"
+          message={`アカウント「${deleteTarget.name}（${deleteTarget.email}）」を削除しますか？\n学生データ自体は消えません。このアカウントではログインできなくなります。`}
+          confirmLabel="削除する"
+          danger
+          busy={deletingId === deleteTarget.id}
+          onConfirm={handleDelete}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 }

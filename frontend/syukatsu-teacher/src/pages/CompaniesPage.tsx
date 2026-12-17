@@ -113,9 +113,10 @@ export default function CompaniesPage() {
       {/* フィルター */}
       <div className="card">
         <div className="card-body">
-          <label className="form-label">ステータスでフィルター</label>
+          <label className="form-label" htmlFor="companies-status-filter">ステータスでフィルター</label>
           <div className="max-w-xs">
             <Select
+              id="companies-status-filter"
               value={statusFilter}
               onChange={(e) => handleStatusFilterChange(e.target.value)}
               className="form-select"

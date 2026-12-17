@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import type { Student, Company, GuidanceMemo, SelectionMemoWithCompany, GuidanceCategory } from '../types';
 import { GUIDANCE_DEFAULT_CATEGORY } from '../types';
 import { getStudent, getStudentCompanies, getStudentSelectionMemos, getStudentGuidanceMemos, createGuidanceMemo, updateGuidanceMemo, deleteGuidanceMemo } from '../api/studentsApi';
-import { Button, Select } from '../components/ui';
+import { Button, ConfirmModal, Input, Select, Textarea } from '../components/ui';
 
 // 指導メモの文面テンプレート。ワンタップで本文とカテゴリをセットする。
 const GUIDANCE_TEMPLATES: { label: string; category: GuidanceCategory; text: string }[] = [
@@ -48,6 +48,9 @@ export default function StudentDetailPage() {
   const [memoContent, setMemoContent] = useState('');
   const [memoDate, setMemoDate] = useState('');
   const [memoSuccess, setMemoSuccess] = useState<string | null>(null);
+  // 指導メモ削除の確認モーダル（対象メモID）
+  const [deleteMemoId, setDeleteMemoId] = useState<number | null>(null);
+  const [deletingMemo, setDeletingMemo] = useState(false);
   // 上書き確認待ちのテンプレート（入力中テキストがある時に画面内で確認する）
   const [pendingTemplate, setPendingTemplate] = useState<(typeof GUIDANCE_TEMPLATES)[number] | null>(null);
   
@@ -157,10 +160,11 @@ export default function StudentDetailPage() {
     }
   }
 
-  // 指導メモを削除
-  async function handleDeleteMemo(memoId: number) {
-    if (!window.confirm('本当にこのメモを削除しますか？')) return;
-    
+  // 指導メモを削除（確認モーダルで「削除する」を押したとき）
+  async function handleDeleteMemo() {
+    if (deleteMemoId === null || deletingMemo) return;
+    const memoId = deleteMemoId;
+    setDeletingMemo(true);
     try {
       await deleteGuidanceMemo(memoId);
       setGuidanceMemos(guidanceMemos.filter(m => m.id !== memoId));
@@ -171,13 +175,14 @@ export default function StudentDetailPage() {
     } catch (err) {
       setError('メモの削除に失敗しました');
       console.error('Delete memo error:', err);
+    } finally {
+      setDeletingMemo(false);
+      setDeleteMemoId(null);
     }
   }
 
   // テンプレートを本文とカテゴリにセットする。
-  // 既に入力がある場合は、window.confirm ではなく画面内の確認UIで
-  // 上書きしてよいか聞く（自動操作やブラウザ設定で confirm が
-  // 弾かれると「押しても反応がない」ように見えるため）。
+  // 既に入力がある場合は、画面内の確認UIで上書きしてよいか聞く。
   function applyTemplate(template: (typeof GUIDANCE_TEMPLATES)[number]) {
     if (memoContent.trim() && memoContent !== template.text) {
       setPendingTemplate(template);
@@ -501,9 +506,10 @@ export default function StudentDetailPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="form-group">
-                <label className="form-label">カテゴリ</label>
-                <Select 
-                  value={memoCategory} 
+                <label className="form-label" htmlFor="guidance-category">カテゴリ</label>
+                <Select
+                  id="guidance-category"
+                  value={memoCategory}
                   onChange={(e) => setMemoCategory(e.target.value as GuidanceCategory)}
                   className="form-select"
                 >
@@ -514,9 +520,10 @@ export default function StudentDetailPage() {
               </div>
               
               <div className="form-group">
-                <label className="form-label">次回指導日</label>
-                <input 
-                  type="date" 
+                <label className="form-label" htmlFor="guidance-next-date">次回指導日</label>
+                <Input
+                  id="guidance-next-date"
+                  type="date"
                   value={memoDate}
                   onChange={(e) => setMemoDate(e.target.value)}
                   className="form-input"
@@ -524,7 +531,7 @@ export default function StudentDetailPage() {
               </div>
               
               <div className="form-group md:col-span-1">
-                <label className="form-label">&nbsp;</label>
+                <div className="form-label" aria-hidden="true">&nbsp;</div>
                 <div className="flex gap-2">
                   <Button type="submit" className="btn btn-primary flex-1">
                     {editingMemo ? '更新' : '追加'}
@@ -539,8 +546,9 @@ export default function StudentDetailPage() {
             </div>
             
             <div className="form-group">
-              <label className="form-label">メモ内容</label>
-              <textarea 
+              <label className="form-label" htmlFor="guidance-memo-content">メモ内容</label>
+              <Textarea
+                id="guidance-memo-content"
                 value={memoContent}
                 onChange={(e) => setMemoContent(e.target.value)}
                 placeholder="指導内容を記録..."
@@ -581,7 +589,7 @@ export default function StudentDetailPage() {
                       </Button>
                       <Button 
                         type="button"
-                        onClick={() => handleDeleteMemo(memo.id)} 
+                        onClick={() => setDeleteMemoId(memo.id)} 
                         className="btn btn-sm btn-danger text-xs"
                       >
                         削除
@@ -600,6 +608,17 @@ export default function StudentDetailPage() {
           )}
         </div>
       </div>
+      {deleteMemoId !== null && (
+        <ConfirmModal
+          title="指導メモを削除"
+          message="本当にこのメモを削除しますか？"
+          confirmLabel="削除する"
+          danger
+          busy={deletingMemo}
+          onConfirm={handleDeleteMemo}
+          onCancel={() => setDeleteMemoId(null)}
+        />
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { changePassword } from '../api/auth';
-import { Button } from '../components/ui';
+import { Button, Input } from '../components/ui';
 
 // パスワード変更ページ（/change-password）。ログイン中の教員が使う。
 // 成功してもログイン状態は維持される（トークンはそのまま使える）。
@@ -70,7 +70,7 @@ function ChangePasswordPage() {
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="form-label" htmlFor="change-current-password">現在のパスワード</label>
-            <input
+            <Input
               id="change-current-password"
               type="password"
               className="form-input"
@@ -82,7 +82,7 @@ function ChangePasswordPage() {
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="change-new-password">新しいパスワード</label>
-            <input
+            <Input
               id="change-new-password"
               type="password"
               className="form-input"
@@ -94,7 +94,7 @@ function ChangePasswordPage() {
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="change-confirm-password">新しいパスワード（確認）</label>
-            <input
+            <Input
               id="change-confirm-password"
               type="password"
               className="form-input"

@@ -4,7 +4,7 @@ import { isAxiosError } from 'axios';
 import { useAuth } from '../auth/useAuth';
 import { RoleMismatchError } from '../auth/AuthContext';
 import { STUDENT_APP_URL } from '../appUrls';
-import { Button } from '../components/ui';
+import { Button, Input } from '../components/ui';
 
 // 教員ログイン（/login/teacher）。
 // ログインAPIは生徒と共通で、生徒アカウントで入ろうとした場合は
@@ -58,7 +58,7 @@ export function TeacherLoginPage() {
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="form-label" htmlFor="login-email">メールアドレス</label>
-            <input
+            <Input
               id="login-email"
               type="email"
               className="form-input"
@@ -70,7 +70,7 @@ export function TeacherLoginPage() {
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="login-password">パスワード</label>
-            <input
+            <Input
               id="login-password"
               type="password"
               className="form-input"
