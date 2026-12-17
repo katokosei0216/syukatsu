@@ -19,7 +19,7 @@ export function TeacherLoginPage() {
   const [loading, setLoading] = useState(false);
 
   // すでに教員としてログイン済みなら、ダッシュボードへ
-  if (user?.role === 'teacher') {
+  if (user?.role === 'teacher' || user?.role === 'admin') {
     return <Navigate to="/" replace />;
   }
 

@@ -65,7 +65,7 @@ export async function restoreSupabaseSessionUser(): Promise<AuthUser | null> {
 // どちらも、教員ログイン／生徒ログインの入口と user.role が合っているかは
 // AuthProvider が確認する（役割が違うアカウントで入ろうとしたときに
 // ログイン状態にしないため。Supabaseモードでは signOut もする）。
-export async function login(email: string, password: string): Promise<LoginResponse> {
+export async function login(email: string, password: string, role?: Exclude<UserRole, 'admin'>): Promise<LoginResponse> {
   if (isSupabaseMode) {
     const supabase = getSupabase();
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -81,7 +81,7 @@ export async function login(email: string, password: string): Promise<LoginRespo
       throw err;
     }
   }
-  const body: LoginRequest = { email, password };
+  const body: LoginRequest = { email, password, role };
   return apiPost<LoginResponse>(API.AUTH.LOGIN, body);
 }
 

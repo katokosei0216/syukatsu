@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import type { StudentDashboardData, DashboardStats, DashboardFilter, SelectionStatus, StalledStudent, GuidanceCategory } from '../types';
@@ -146,9 +146,12 @@ export default function DashboardPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  // 初回だけ全画面スピナーにする。再取得で画面ごと差し替えると、
+  // 開いている保存検索モーダル等が消えてしまうため。
+  const hasLoadedRef = useRef(false);
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
+      if (!hasLoadedRef.current) setLoading(true);
       setError(null);
       
       // 統計情報取得
@@ -181,6 +184,7 @@ export default function DashboardPage() {
       setError('データの取得に失敗しました');
       console.error('Dashboard data fetch error:', err);
     } finally {
+      hasLoadedRef.current = true;
       setLoading(false);
     }
   }, [filter, debouncedSearch, jobType]);
@@ -413,8 +417,8 @@ export default function DashboardPage() {
     );
   }
 
-  // エラー表示
-  if (error) {
+  // エラー表示（初回取得失敗時のみ全画面。再取得失敗でモーダルを消さない）
+  if (error && !stats) {
     return (
       <div className="alert alert-danger">
         {error}

@@ -40,7 +40,7 @@ function AccountsPage() {
   const [formName, setFormName] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formPassword, setFormPassword] = useState('');
-  const [formRole, setFormRole] = useState<UserRole>('student');
+  const [formRole, setFormRole] = useState<Exclude<UserRole, 'admin'>>('student');
   const [formStudentId, setFormStudentId] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -305,10 +305,13 @@ function AccountsPage() {
                             {isSelf ? '（自分）' : ''}
                           </td>
                           <td>{account.email}</td>
-                          <td>{account.role === 'teacher' ? '教員' : '学生'}</td>
+                          <td>{account.role === 'admin' ? '管理者' : account.role === 'teacher' ? '教員' : '学生'}</td>
                           <td>{account.student_name ?? '—'}</td>
                           <td>{account.created_at ? account.created_at.slice(0, 16) : '—'}</td>
                           <td>
+                            {account.role === 'admin' ? (
+                              <span>管理者はここでは変更できません</span>
+                            ) : (<>
                             <Button
                               type="button"
                               className="btn btn-secondary btn-sm"
@@ -328,6 +331,7 @@ function AccountsPage() {
                             >
                               {deletingId === account.id ? '削除中…' : '削除'}
                             </Button>
+                            </>)}
                           </td>
                         </tr>
                         {resetTargetId === account.id && (

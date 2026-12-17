@@ -59,13 +59,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string, expectedRole: UserRole) => {
+    async (email: string, password: string, expectedRole: Exclude<UserRole, 'admin'>) => {
       authEpochRef.current++;
-      const result = await loginApi(email, password);
+      const result = await loginApi(email, password, expectedRole);
       // 教員ログインに生徒アカウント、生徒ログインに教員アカウントで
       // 入ろうとした場合は弾く。トークンは保存せず、保存済みのものも消す。
       // Supabaseモードでは、作られたセッションも signOut で終了する。
-      if (result.user.role !== expectedRole) {
+      // 管理者は教員入口から入るので、教員入口では admin も通す
+      const roleOk = expectedRole === 'teacher'
+        ? result.user.role === 'teacher' || result.user.role === 'admin'
+        : result.user.role === expectedRole;
+      if (!roleOk) {
         await logoutApi();
         clearAuth();
         setUser(null);

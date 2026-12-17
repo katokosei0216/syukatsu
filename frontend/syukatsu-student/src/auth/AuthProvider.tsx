@@ -97,8 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string, expectedRole: UserRole) => {
-      const result = await loginApi(email, password);
+    async (email: string, password: string, expectedRole: Exclude<UserRole, 'admin'>) => {
+      const result = await loginApi(email, password, expectedRole);
       // 教員ログインに生徒アカウント、生徒ログインに教員アカウントで
       // 入ろうとした場合は弾く。保存済みのものも消し、Supabaseモード
       // では作られたセッションも破棄してログイン状態にしない。

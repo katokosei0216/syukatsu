@@ -17,7 +17,7 @@ import accountsRoutes from './routes/accounts';
 import studentRoutes from './routes/student';
 import demoRoutes from './routes/demo';
 import extraRoutes from './routes/extra';
-import { authenticateToken, requireTeacher, requireStudent } from './middleware/auth';
+import { authenticateToken, requireTeacher, requireStudent, requireAdmin } from './middleware/auth';
 
 const app = express();
 
@@ -37,7 +37,8 @@ app.use('/api/dashboard', authenticateToken, requireTeacher, dashboardRoutes);
 app.use('/api/students', authenticateToken, requireTeacher, studentsRoutes);
 app.use('/api/companies', authenticateToken, requireTeacher, companiesRoutes);
 app.use('/api/export', authenticateToken, requireTeacher, exportRoutes);
-app.use('/api/accounts', authenticateToken, requireTeacher, accountsRoutes);
+// アカウント管理：管理者だけ（教員・生徒は見れない）
+app.use('/api/accounts', authenticateToken, requireAdmin, accountsRoutes);
 // 生徒専用：トークン確認＋生徒だけ通す（自分のデータだけ返す）
 app.use('/api/student', authenticateToken, requireStudent, studentRoutes);
 // デモデータリセット：教員専用

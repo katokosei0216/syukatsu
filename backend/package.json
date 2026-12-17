@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "jest",
-    "create-teacher": "node scripts/create-teacher-account.js"
+    "create-teacher": "node scripts/create-teacher-account.js",
+    "create-admin": "node scripts/create-admin-account.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

@@ -78,7 +78,9 @@ export interface GuidanceMemo {
 
 // ログイン用（JWT + bcrypt + PostgreSQL の app_users テーブル）
 
-export type UserRole = 'teacher' | 'student';
+// admin（管理者）はアカウント管理だけが見れる特別な役割。
+// 画面・APIからは作れず、専用スクリプト（create-admin）でのみ作る。
+export type UserRole = 'admin' | 'teacher' | 'student';
 
 // app_users テーブルの1行（password_hash は API の返り値には含めない）
 export interface User {
@@ -113,6 +115,9 @@ export interface AuthPayload {
 export interface LoginRequest {
   email: string;
   password: string;
+  // ログイン入口（教員／生徒）。デモ用「適当なメアドでも入れる」判定にだけ使う
+  // 管理者は教員入口から入る（入口に admin はない）
+  role?: Exclude<UserRole, 'admin'>;
 }
 
 // POST /api/auth/login の返り値（data の中身）
@@ -127,7 +132,7 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
-// アカウント管理（教員専用API /api/accounts）
+// アカウント管理（管理者専用API /api/accounts）
 
 // GET /api/accounts の1件（password_hash は含めない）
 // student_name: student_id で紐づく学生の名前（紐づけがなければ null）
@@ -147,11 +152,12 @@ export interface CreateAccountRequest {
   email: string;
   name: string;
   password: string;
-  role: UserRole;
+  // 管理者アカウントはここでは作れない（専用スクリプトのみ）
+  role: Exclude<UserRole, 'admin'>;
   student_id?: number | null;
 }
 
-// PUT /api/accounts/:id/password のリクエスト（教員による再設定）
+// PUT /api/accounts/:id/password のリクエスト（管理者による再設定）
 export interface ResetPasswordRequest {
   newPassword: string;
 }

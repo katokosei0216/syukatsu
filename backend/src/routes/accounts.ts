@@ -4,9 +4,11 @@ import { getDatabase } from '../config/db.config';
 import type { Account, CreateAccountRequest, ResetPasswordRequest, User } from '../types';
 import type { AuthRequest } from '../middleware/auth';
 
-// アカウント管理API（教員専用）。
-// app.ts で authenticateToken + requireTeacher を付けて登録される前提。
-// 教員が画面からアカウントの作成・一覧・パスワード再設定・削除を行う。
+// アカウント管理API（管理者専用）。
+// app.ts で authenticateToken + requireAdmin を付けて登録される前提。
+// 管理者が画面から教員・学生アカウントの作成・一覧・パスワード再設定・削除を行う。
+// 管理者アカウント自体はここでは作れない・消せない・再設定できない
+// （専用スクリプト create-admin でのみ扱う）。
 // password_hash はどの返り値にも含めない。パスワード自体もログに出さない。
 const router = Router();
 
@@ -68,7 +70,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     return;
   }
   if (role !== 'teacher' && role !== 'student') {
-    res.status(400).json({ success: false, error: '役割は教員か学生のどちらかを選んでください' });
+    res.status(400).json({ success: false, error: '役割は教員か学生のどちらかを選んでください（管理者はここでは作れません）' });
     return;
   }
   if (student_id !== undefined && student_id !== null
@@ -137,7 +139,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 });
 
 // PUT /api/accounts/:id/password
-// 教員によるパスワード再設定（現在のパスワードは不要）。
+// 管理者によるパスワード再設定（現在のパスワードは不要）。
 // 自分のアカウントも再設定できるが、通常はパスワード変更画面を使う。
 // 対象がなければ404、新しいパスワードが短ければ400。
 router.put('/:id/password', async (req: AuthRequest, res: Response) => {
@@ -153,9 +155,13 @@ router.put('/:id/password', async (req: AuthRequest, res: Response) => {
     const db = await getDatabase();
     const user = id === null
       ? undefined
-      : await db.get<Pick<User, 'id'>>('SELECT id FROM app_users WHERE id = ?', [id]);
+      : await db.get<Pick<User, 'id' | 'role'>>('SELECT id, role FROM app_users WHERE id = ?', [id]);
     if (!user) {
       res.status(404).json({ success: false, error: 'アカウントが見つかりません' });
+      return;
+    }
+    if (user.role === 'admin') {
+      res.status(403).json({ success: false, error: '管理者アカウントのパスワードはここでは再設定できません' });
       return;
     }
 
@@ -172,6 +178,7 @@ router.put('/:id/password', async (req: AuthRequest, res: Response) => {
 // DELETE /api/accounts/:id
 // アカウントを削除する。学生データ（students以下）は消さない。
 // 自分自身は削除不可（ログインできなくなる事故防止）。
+// 管理者アカウントはここでは削除不可（専用スクリプト／DBでのみ）。
 // 最後の教員アカウントも削除不可（誰も管理できなくなるため）。
 // 対象がなければ404。
 router.delete('/:id', async (req: AuthRequest, res: Response) => {
@@ -184,6 +191,10 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
       : await db.get<Pick<User, 'id' | 'role'>>('SELECT id, role FROM app_users WHERE id = ?', [id]);
     if (!user) {
       res.status(404).json({ success: false, error: 'アカウントが見つかりません' });
+      return;
+    }
+    if (user.role === 'admin') {
+      res.status(403).json({ success: false, error: '管理者アカウントはここでは削除できません' });
       return;
     }
     if (req.user && user.id === req.user.id) {
