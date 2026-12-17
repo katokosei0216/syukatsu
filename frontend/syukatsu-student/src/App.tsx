@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import StudentLoginPage from './pages/StudentLoginPage';
 import StudentHomePage from './pages/StudentHomePage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
@@ -7,6 +7,7 @@ import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 import StudentCompaniesPage from './pages/StudentCompaniesPage';
 import StudentMemosPage from './pages/StudentMemosPage';
+import { TEACHER_APP_URL } from './appUrls';
 
 type Theme = 'light' | 'dark';
 
@@ -28,11 +29,11 @@ function RequireStudent({ children }: { children: ReactNode }) {
 // ヘッダーのユーザー表示とログアウトボタン（ログイン中だけ出す）
 function UserMenu() {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
   if (!user) return null;
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    // ログアウト後は生徒ログインではなく最初のログイン入口へ戻る
+    window.location.href = `${TEACHER_APP_URL}/login`;
   };
   return (
     <>
