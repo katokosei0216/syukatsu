@@ -562,6 +562,11 @@ img {
 }
 
 /* 共通ボタン・ドロップダウン（ui.tsx の Button / Select と対で使う） */
+/* 角はボタンとドロップダウンで揃えて丸く（ピル型）する */
+.btn,
+.form-select {
+  border-radius: 9999px;
+}
 .btn {
   text-decoration: none;
   white-space: normal;
@@ -615,6 +620,8 @@ img {
 .form-select {
   min-height: 2.5rem;
   max-width: 100%;
+  padding-left: 1rem;
+  padding-right: 2.5rem;
   text-overflow: ellipsis;
 }
 
