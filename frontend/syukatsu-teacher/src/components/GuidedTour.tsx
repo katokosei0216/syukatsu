@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 export interface TourStep {
   targetId: string;
+  // 対象が別タブにある場合に切り替えるタブ名（親側で解釈する）
+  tab?: string;
   title: string;
   body: string;
 }
@@ -14,9 +16,11 @@ interface GuidedTourProps {
   steps: TourStep[];
   open: boolean;
   onClose: () => void;
+  // ステップが変わるたびに呼ばれる（タブ切り替え用）
+  onStepChange?: (step: TourStep, index: number) => void;
 }
 
-export default function GuidedTour({ steps, open, onClose }: GuidedTourProps) {
+export default function GuidedTour({ steps, open, onClose, onStepChange }: GuidedTourProps) {
   const [index, setIndex] = useState(0);
   // スポットライト（対象の周りを暗くする）の位置
   const [spot, setSpot] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
@@ -53,17 +57,30 @@ export default function GuidedTour({ steps, open, onClose }: GuidedTourProps) {
     clearHighlight();
     const step = steps[index];
     if (!step) return;
-    const el = document.querySelector(`[data-tour="${step.targetId}"]`) as HTMLElement | null;
-    if (!el) return;
-    el.setAttribute('data-tour-active', 'true');
-    el.style.outline = '3px solid #2563eb';
-    el.style.outlineOffset = '4px';
-    el.style.boxShadow = '0 0 0 6px rgba(37, 99, 235, 0.25)';
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    // スムーズスクロール中もスポットライトが対象に追従するよう少しの間更新する
-    const timer = window.setInterval(updateSpot, 50);
-    const stop = window.setTimeout(() => window.clearInterval(timer), 800);
-    return () => { window.clearInterval(timer); window.clearTimeout(stop); };
+    // 対象タブへ切り替えてもらい、描画後に要素を探す
+    onStepChange?.(step, index);
+    let timer: number | undefined;
+    let stop: number | undefined;
+    const start = window.setTimeout(() => {
+      const el = document.querySelector(`[data-tour="${step.targetId}"]`) as HTMLElement | null;
+      if (!el) return;
+      el.setAttribute('data-tour-active', 'true');
+      el.style.outline = '3px solid #2563eb';
+      el.style.outlineOffset = '4px';
+      el.style.boxShadow = '0 0 0 6px rgba(37, 99, 235, 0.25)';
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      updateSpot();
+      // スムーズスクロール中もスポットライトが対象に追従するよう少しの間更新する
+      timer = window.setInterval(updateSpot, 50);
+      stop = window.setTimeout(() => window.clearInterval(timer), 800);
+    }, 80);
+    return () => {
+      window.clearTimeout(start);
+      if (timer !== undefined) window.clearInterval(timer);
+      if (stop !== undefined) window.clearTimeout(stop);
+    };
+    // onStepChange は親で毎回作り直されるため依存に入れない
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, index, steps, clearHighlight, updateSpot]);
 
   // スクロール・リサイズ時もスポットライトを対象に合わせる
