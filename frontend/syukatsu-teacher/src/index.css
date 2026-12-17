@@ -561,11 +561,36 @@ img {
   }
 }
 
-/* 共通ボタン・ドロップダウン（ui.tsx の Button / Select と対で使う） */
-/* 角はボタンとドロップダウンで揃えて丸く（ピル型）する */
+/* 共通ボタン・ドロップダウン・入力欄（ui.tsx の Button / Select / Input / Textarea と対で使う） */
+/* 角はボタン・ドロップダウン・入力欄で揃えて丸く（ピル型）する */
 .btn,
-.form-select {
+.form-select,
+.form-input {
   border-radius: 9999px;
+}
+.form-input {
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  color: var(--text-primary);
+}
+/* 複数行のテキストエリアはピル型だと文字が角に寄るため、大きめの丸角にする */
+.form-textarea {
+  border-radius: 1rem;
+  max-width: 100%;
+  padding: 0.75rem 1rem;
+  color: var(--text-primary);
+}
+.form-input:focus-visible,
+.form-textarea:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.35);
+  outline-offset: 2px;
+}
+.form-input:disabled,
+.form-textarea:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .btn {
   text-decoration: none;

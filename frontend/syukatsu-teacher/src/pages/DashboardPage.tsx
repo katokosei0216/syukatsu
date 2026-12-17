@@ -12,7 +12,7 @@ import GuidedTour, { type TourStep } from '../components/GuidedTour';
 import SelectionCalendar from '../components/SelectionCalendar';
 import { canResetDemoData, resetDemoData } from '../api/demoResetApi';
 import { listSavedSearches, createSavedSearch, deleteSavedSearch, getSelectionReport, downloadReportCsv, downloadBackup, importBackup, type SavedSearch, type SelectionReport } from '../api/extraApi';
-import { Button, Select } from '../components/ui';
+import { Button, ConfirmModal, Input, PromptModal, Select, Textarea } from '../components/ui';
 
 // 発表用ガイドツアーの案内順（data-tour 属性の要素を順にハイライトする）
 const TOUR_STEPS: TourStep[] = [
@@ -114,6 +114,11 @@ export default function DashboardPage() {
   const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
   const [report, setReport] = useState<SelectionReport | null>(null);
   const [extraMessage, setExtraMessage] = useState<string | null>(null);
+  // 保存検索の名前入力モーダル／バックアップ復元の確認モーダル
+  const [saveSearchOpen, setSaveSearchOpen] = useState(false);
+  const [savingSearch, setSavingSearch] = useState(false);
+  const [pendingRestoreFile, setPendingRestoreFile] = useState<File | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [pieTab, setPieTab] = useState<'status' | 'jobType' | 'offer'>('status');
   // 発表用ガイドツアー
@@ -189,23 +194,28 @@ export default function DashboardPage() {
 
   useEffect(() => { listSavedSearches().then(setSavedSearches).catch(() => undefined); }, []);
 
-  async function handleSaveSearch() {
-    const name = window.prompt('保存する検索条件の名前');
-    if (!name) return;
+  async function handleSaveSearch(name: string) {
+    if (savingSearch) return;
+    setSavingSearch(true);
     try {
       await createSavedSearch({ name, search, status: filter, job_type: jobType });
       setSavedSearches(await listSavedSearches());
       setExtraMessage('検索条件を保存しました');
-    } catch { setExtraMessage('検索条件の保存に失敗しました'); }
+      setSaveSearchOpen(false);
+    } catch { setExtraMessage('検索条件の保存に失敗しました'); setSaveSearchOpen(false); }
+    finally { setSavingSearch(false); }
   }
-  async function handleImportBackup(file: File) {
-    if (!window.confirm('バックアップで現在の学生・企業・メモを置き換えます。よろしいですか？')) return;
+  async function handleImportBackup() {
+    if (!pendingRestoreFile || restoring) return;
+    const file = pendingRestoreFile;
+    setRestoring(true);
     try {
       const data = JSON.parse(await file.text());
       const r = await importBackup(data);
       setExtraMessage(`復元しました（学生${r.students}名・企業${r.companies}件）`);
       await fetchData();
     } catch { setExtraMessage('復元に失敗しました'); }
+    finally { setRestoring(false); setPendingRestoreFile(null); }
   }
 
   // CSVダウンロード
@@ -420,7 +430,7 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <h2 className="text-xl font-bold shrink-0">進捗ダッシュボード</h2>
         <div className="toolbar">
-          <input
+          <Input
             type="text"
             placeholder="学生名・企業名・職種を検索..."
             aria-label="学生名を検索"
@@ -439,12 +449,12 @@ export default function DashboardPage() {
               <option key={status} value={status}>{status}</option>
             ))}
           </Select>
-          <input type="text" placeholder="職種で絞り込み" aria-label="職種で絞り込み" value={jobType}
+          <Input type="text" placeholder="職種で絞り込み" aria-label="職種で絞り込み" value={jobType}
             onChange={(e) => setJobType(e.target.value)} className="form-input" />
           <Button type="button" onClick={() => { setActiveTab('students'); fetchData(); }} className="btn btn-primary shrink-0 whitespace-nowrap">
             検索
           </Button>
-          <Button type="button" onClick={handleSaveSearch} className="btn btn-secondary shrink-0 whitespace-nowrap">
+          <Button type="button" onClick={() => setSaveSearchOpen(true)} className="btn btn-secondary shrink-0 whitespace-nowrap">
             ⭐ 検索を保存
           </Button>
           <Button type="button" onClick={handleDownloadCSV} className="btn btn-secondary shrink-0 whitespace-nowrap">
@@ -521,6 +531,27 @@ export default function DashboardPage() {
         </div>
       )}
       {extraMessage && <div className="alert alert-success">{extraMessage}</div>}
+      {saveSearchOpen && (
+        <PromptModal
+          title="検索条件を保存"
+          label="保存する検索条件の名前"
+          placeholder="例: 内定者だけ"
+          busy={savingSearch}
+          onSubmit={handleSaveSearch}
+          onCancel={() => setSaveSearchOpen(false)}
+        />
+      )}
+      {pendingRestoreFile && (
+        <ConfirmModal
+          title="バックアップから復元"
+          message="バックアップで現在の学生・企業・メモを置き換えます。よろしいですか？"
+          confirmLabel="復元する"
+          danger
+          busy={restoring}
+          onConfirm={handleImportBackup}
+          onCancel={() => setPendingRestoreFile(null)}
+        />
+      )}
 
       {/* タブ切り替え */}
       <div role="tablist" aria-label="ダッシュボードの表示切り替え" className="flex gap-2 overflow-x-auto pb-1">
@@ -865,7 +896,7 @@ export default function DashboardPage() {
                 <thead>
                   <tr>
                     <th>
-                      <input
+                      <Input
                         type="checkbox"
                         aria-label="要フォロー学生を全員選択"
                         checked={stalledStudents.length > 0 && stalledStudents.every(s => bulkSelected.has(s.id))}
@@ -884,7 +915,7 @@ export default function DashboardPage() {
                   {stalledStudents.map(student => (
                     <tr key={student.id}>
                       <td>
-                        <input
+                        <Input
                           type="checkbox"
                           aria-label={`${student.name}を一括指導メモの対象にする`}
                           checked={bulkSelected.has(student.id)}
@@ -934,7 +965,7 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <label className="form-label" htmlFor="bulk-next-date">次回指導日（任意）</label>
-                  <input
+                  <Input
                     id="bulk-next-date"
                     type="date"
                     value={bulkNextDate}
@@ -945,7 +976,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <label className="form-label" htmlFor="bulk-memo">指導メモ本文</label>
-                <textarea
+                <Textarea
                   id="bulk-memo"
                   value={bulkMemo}
                   onChange={(e) => {
@@ -1022,8 +1053,8 @@ export default function DashboardPage() {
             <Button type="button" className="btn btn-secondary" onClick={() => downloadBackup().catch(() => setExtraMessage('バックアップに失敗しました'))}>💾 バックアップ(JSON)</Button>
             <label className="btn btn-secondary cursor-pointer">
               復元(JSON)
-              <input type="file" accept="application/json" className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportBackup(f); e.target.value = ''; }} />
+              <Input type="file" accept="application/json" className="hidden"
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) setPendingRestoreFile(f); e.target.value = ''; }} />
             </label>
           </div>
           {report && (
@@ -1054,7 +1085,7 @@ export default function DashboardPage() {
             <div className="alert alert-danger">{importError}</div>
           )}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <input
+            <Input
               type="file"
               accept=".csv,text/csv"
               aria-label="学生名簿CSVファイルを選択"
