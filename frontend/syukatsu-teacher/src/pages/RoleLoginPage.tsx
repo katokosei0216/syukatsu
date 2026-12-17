@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useAuth } from '../auth/useAuth';
@@ -18,6 +18,34 @@ export function TeacherLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  // 管理者パスキーボタンは通常隠す。「教員ログイン」のタイトルを
+  // 3秒以内に5回タップ（スマホ可）するか、Ctrl/Cmd+Shift+A で表示する。
+  const [showAdminPasskey, setShowAdminPasskey] = useState(false);
+  const titleTapCountRef = useRef(0);
+  const titleTapLastAtRef = useRef(0);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setShowAdminPasskey(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handleTitleTap = () => {
+    if (showAdminPasskey) return;
+    const now = Date.now();
+    titleTapCountRef.current =
+      now - titleTapLastAtRef.current > 3000 ? 1 : titleTapCountRef.current + 1;
+    titleTapLastAtRef.current = now;
+    if (titleTapCountRef.current >= 5) {
+      titleTapCountRef.current = 0;
+      setShowAdminPasskey(true);
+    }
+  };
 
   // すでに教員としてログイン済みなら、ダッシュボードへ
   if (user?.role === 'teacher' || user?.role === 'admin') {
@@ -64,7 +92,9 @@ export function TeacherLoginPage() {
   return (
     <div className="card mx-auto my-4 w-full sm:my-12" style={{ maxWidth: 420 }}>
       <div className="card-header">
-        <h2 className="card-title">教員ログイン</h2>
+        <h2 className="card-title select-none" onClick={handleTitleTap}>
+          教員ログイン
+        </h2>
       </div>
       <div className="card-body">
         <p>教員用アカウントでログインしてください。</p>
@@ -98,7 +128,7 @@ export function TeacherLoginPage() {
             <Button type="submit" className="btn btn-primary shrink-0" disabled={loading}>
               {loading ? 'ログイン中…' : 'ログイン'}
             </Button>
-            {isPasskeySupported() && (
+            {showAdminPasskey && isPasskeySupported() && (
               <Button
                 type="button"
                 className="btn btn-secondary min-w-[12rem] flex-1"
@@ -110,7 +140,7 @@ export function TeacherLoginPage() {
             )}
           </div>
         </form>
-        {isPasskeySupported() && (
+        {showAdminPasskey && isPasskeySupported() && (
           <p className="mt-2 text-sm">
             スマホのパスキー（顔認証・指紋）で入ります。メールアドレスは空でも大丈夫です。
           </p>
