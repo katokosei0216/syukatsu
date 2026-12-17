@@ -97,6 +97,12 @@ router.post('/login', async (req: AuthRequest, res: Response) => {
     const ok = await bcrypt.compare(password, user.password_hash);
     // 管理者は ADMIN_EMAILS（設定時）に入っているメールだけ。
     // 違う場合はパスワード違いと同じ文言で弾く
+    // ADMIN_PASSKEY_ONLY=true のとき、管理者はパスワードでは入れず
+    // パスキーだけになる（パスキー登録後に有効化する想定）
+    if (ok && user.role === 'admin' && process.env.ADMIN_PASSKEY_ONLY === 'true') {
+      res.status(401).json({ success: false, error: '管理者はパスキーでログインしてください' });
+      return;
+    }
     if (ok && user.role === 'admin' && !isAllowedAdminEmail(user.email)) {
       res.status(401).json({ success: false, error: 'メールアドレスかパスワードが違います' });
       return;

@@ -243,15 +243,37 @@ async function ensureDatabaseSchema(activePool: Pool): Promise<void> {
       job_type text NOT NULL DEFAULT '',
       created_at timestamptz NOT NULL DEFAULT now()
     )`);
+  // 管理者パスキー（WebAuthn）。公開鍵だけを保存する（秘密鍵はスマホ側）。
+  await activePool.query(`
+    CREATE TABLE IF NOT EXISTS public.admin_passkeys (
+      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      user_id bigint NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
+      credential_id text NOT NULL UNIQUE,
+      public_key text NOT NULL,
+      counter bigint NOT NULL DEFAULT 0,
+      transports text NOT NULL DEFAULT '[]',
+      created_at timestamptz NOT NULL DEFAULT now(),
+      last_used_at timestamptz
+    );
+    CREATE TABLE IF NOT EXISTS public.webauthn_challenges (
+      id text PRIMARY KEY,
+      purpose text NOT NULL CHECK (purpose IN ('register', 'login')),
+      user_id bigint REFERENCES public.app_users(id) ON DELETE CASCADE,
+      challenge text NOT NULL,
+      expires_at timestamptz NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )`);
+  await activePool.query('ALTER TABLE public.admin_passkeys ENABLE ROW LEVEL SECURITY');
+  await activePool.query('ALTER TABLE public.webauthn_challenges ENABLE ROW LEVEL SECURITY');
   await activePool.query('ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY');
   await activePool.query(`
     DO $$
     BEGIN
       IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-        REVOKE ALL ON TABLE public.app_users FROM anon;
+        REVOKE ALL ON TABLE public.app_users, public.admin_passkeys, public.webauthn_challenges FROM anon;
       END IF;
       IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-        REVOKE ALL ON TABLE public.app_users FROM authenticated;
+        REVOKE ALL ON TABLE public.app_users, public.admin_passkeys, public.webauthn_challenges FROM authenticated;
       END IF;
     END
     $$

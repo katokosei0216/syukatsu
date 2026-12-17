@@ -13,6 +13,7 @@ import studentsRoutes from './routes/students';
 import companiesRoutes from './routes/companies';
 import exportRoutes from './routes/export';
 import authRoutes from './routes/auth';
+import passkeyRoutes from './routes/passkey';
 import accountsRoutes from './routes/accounts';
 import studentRoutes from './routes/student';
 import demoRoutes from './routes/demo';
@@ -32,6 +33,8 @@ app.use(express.static(path.join(__dirname, '../public')));
 // APIルート
 // 認証：POST /api/auth/login は公開。GET /api/auth/me は auth.ts の中でトークン必須。
 app.use('/api/auth', authRoutes);
+// 管理者パスキー（登録は管理者ログイン必須、ログインは署名検証）
+app.use('/api/auth/passkey', passkeyRoutes);
 // 教員専用：トークン確認＋教員だけ通す
 app.use('/api/dashboard', authenticateToken, requireTeacher, dashboardRoutes);
 app.use('/api/students', authenticateToken, requireTeacher, studentsRoutes);

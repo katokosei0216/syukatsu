@@ -8,6 +8,7 @@ import {
 import { clearAuth, clearToken, getStoredUser, setStoredUser, setToken } from './tokenStorage';
 import { AuthContext, RoleMismatchError } from './AuthContext';
 import { getSupabase, isSupabaseMode } from '../lib/supabase';
+import { loginWithAdminPasskey } from '../api/passkey';
 
 // ログイン状態をアプリ全体で共有するための仕組み
 // App.tsx で <AuthProvider> で囲み、各ページでは useAuth()（useAuth.ts）で
@@ -89,6 +90,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const loginWithPasskey = useCallback(async (email?: string) => {
+    authEpochRef.current++;
+    const result = await loginWithAdminPasskey(email);
+    if (result.user.role !== 'admin') {
+      await logoutApi();
+      clearAuth();
+      setUser(null);
+      throw new RoleMismatchError(result.user.role);
+    }
+    clearToken();
+    setToken(result.token);
+    setStoredUser(result.user);
+    setUser(result.user);
+    return result.user;
+  }, []);
+
   const logout = useCallback(() => {
     authEpochRef.current++;
     // Supabaseモードでは signOut の完了を待たずに画面上はログアウトする
@@ -96,7 +113,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, login, logout }), [user, login, logout]);
+  const value = useMemo(
+    () => ({ user, login, loginWithPasskey, logout }),
+    [user, login, loginWithPasskey, logout],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
