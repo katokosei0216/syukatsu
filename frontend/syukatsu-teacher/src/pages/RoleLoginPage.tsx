@@ -94,24 +94,26 @@ export function TeacherLoginPage() {
               disabled={loading}
             />
           </div>
-          <Button type="submit" className="btn btn-primary" disabled={loading}>
-            {loading ? 'ログイン中…' : 'ログイン'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" className="btn btn-primary shrink-0" disabled={loading}>
+              {loading ? 'ログイン中…' : 'ログイン'}
+            </Button>
+            {isPasskeySupported() && (
+              <Button
+                type="button"
+                className="btn btn-secondary min-w-[12rem] flex-1"
+                disabled={loading}
+                onClick={handlePasskey}
+              >
+                🔑 管理者はパスキーでログイン
+              </Button>
+            )}
+          </div>
         </form>
         {isPasskeySupported() && (
-          <div className="mt-4">
-            <Button
-              type="button"
-              className="btn btn-secondary"
-              disabled={loading}
-              onClick={handlePasskey}
-            >
-              🔑 管理者はパスキーでログイン
-            </Button>
-            <p className="mt-2 text-sm">
-              スマホのパスキー（顔認証・指紋）で入ります。メールアドレスは空でも大丈夫です。
-            </p>
-          </div>
+          <p className="mt-2 text-sm">
+            スマホのパスキー（顔認証・指紋）で入ります。メールアドレスは空でも大丈夫です。
+          </p>
         )}
         <p className="mt-4 text-sm">
           <a href={`${STUDENT_APP_URL}/login`}>生徒ログインはこちら</a>

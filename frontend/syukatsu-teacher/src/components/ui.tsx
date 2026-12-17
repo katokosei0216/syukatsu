@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { Children, isValidElement, useEffect, useId, useMemo, useRef, useState, type ButtonHTMLAttributes, type ChangeEvent, type FormEvent, type InputHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 
 // 教員側で共通のボタン。見た目は index.css の .btn 系クラスで統一する。
@@ -23,10 +23,238 @@ export function Button({ variant, size, className = '', type = 'button', ...prop
   return <button type={type} className={[...classes, ...rest].join(' ')} {...props} />;
 }
 
-// 教員側で共通のドロップダウン。見た目は index.css の .form-select で統一する。
-export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+// 教員側で共通のドロップダウン。
+// ブラウザ標準の <select> は開いたリストの角を丸くできないため、
+// ボタン＋丸角リストの自作ドロップダウンに置き換える。
+// 使い方は今まで通り（<option> を子に置き、value / onChange(e.target.value)）。
+interface SelectOptionItem {
+  value: string;
+  label: string;
+  disabled: boolean;
+  group?: string;
+}
+
+function optionLabel(node: ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(optionLabel).join('');
+  if (isValidElement(node)) return optionLabel((node.props as { children?: ReactNode }).children);
+  return '';
+}
+
+function collectOptions(children: ReactNode, group?: string): SelectOptionItem[] {
+  const items: SelectOptionItem[] = [];
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) return;
+    const el = child as ReactElement<{ value?: string | number; disabled?: boolean; label?: string; children?: ReactNode }>;
+    if (el.type === 'optgroup') {
+      items.push(...collectOptions(el.props.children, el.props.label));
+    } else if (el.type === 'option') {
+      const label = optionLabel(el.props.children);
+      items.push({
+        value: el.props.value != null ? String(el.props.value) : label,
+        label,
+        disabled: !!el.props.disabled,
+        group,
+      });
+    }
+  });
+  return items;
+}
+
+export function Select({
+  className = '',
+  children,
+  value,
+  defaultValue,
+  onChange,
+  onBlur,
+  onFocus,
+  disabled = false,
+  id,
+  name,
+  required,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledby,
+  title,
+}: SelectHTMLAttributes<HTMLSelectElement>) {
+  const options = useMemo(() => collectOptions(children), [children]);
+  const [uncontrolled, setUncontrolled] = useState(
+    defaultValue != null ? String(defaultValue) : (options[0]?.value ?? ''),
+  );
+  const current = value != null ? String(value) : uncontrolled;
+  const selectedIndex = options.findIndex((o) => o.value === current);
+  const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
+
+  const [open, setOpen] = useState(false);
+  const [highlight, setHighlight] = useState(-1);
+  const [dropUp, setDropUp] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const listId = useId();
+  const typeaheadRef = useRef<{ text: string; at: number }>({ text: '', at: 0 });
+
   const rest = className.split(/\s+/).filter((token) => token && token !== 'form-select');
-  return <select className={['form-select', ...rest].join(' ')} {...props} />;
+
+  const openList = () => {
+    if (disabled) return;
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (rect) {
+      const spaceBelow = window.innerHeight - rect.bottom;
+      setDropUp(spaceBelow < 260 && rect.top > spaceBelow);
+    }
+    setHighlight(selectedIndex >= 0 && !options[selectedIndex]?.disabled
+      ? selectedIndex
+      : options.findIndex((o) => !o.disabled));
+    setOpen(true);
+  };
+  const closeList = () => setOpen(false);
+
+  const choose = (index: number) => {
+    const option = options[index];
+    if (!option || option.disabled) return;
+    if (value == null) setUncontrolled(option.value);
+    closeList();
+    if (option.value !== current) {
+      const target = { value: option.value, name: name ?? '' };
+      onChange?.({ target, currentTarget: target } as unknown as ChangeEvent<HTMLSelectElement>);
+    }
+    buttonRef.current?.focus();
+  };
+
+  const moveHighlight = (delta: number) => {
+    if (options.length === 0) return;
+    let next = highlight;
+    for (let i = 0; i < options.length; i += 1) {
+      next = (next + delta + options.length) % options.length;
+      if (!options[next].disabled) break;
+    }
+    setHighlight(next);
+  };
+
+  // 外クリックで閉じる
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) closeList();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [open]);
+
+  // ハイライト中の項目が見える位置までスクロールする
+  useEffect(() => {
+    if (!open || highlight < 0) return;
+    listRef.current
+      ?.querySelector(`[data-index="${highlight}"]`)
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [open, highlight]);
+
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (disabled) return;
+    if (!open) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
+        e.preventDefault();
+        openList();
+      }
+      return;
+    }
+    switch (e.key) {
+      case 'ArrowDown': e.preventDefault(); moveHighlight(1); break;
+      case 'ArrowUp': e.preventDefault(); moveHighlight(-1); break;
+      case 'Home': e.preventDefault(); setHighlight(options.findIndex((o) => !o.disabled)); break;
+      case 'End': {
+        e.preventDefault();
+        for (let i = options.length - 1; i >= 0; i -= 1) {
+          if (!options[i].disabled) { setHighlight(i); break; }
+        }
+        break;
+      }
+      case 'Enter':
+      case ' ': e.preventDefault(); choose(highlight); break;
+      case 'Escape': e.preventDefault(); closeList(); break;
+      case 'Tab': closeList(); break;
+      default: {
+        // 文字入力で前方一致ジャンプ（標準selectと同じ感覚）
+        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const now = Date.now();
+          const prev = now - typeaheadRef.current.at < 700 ? typeaheadRef.current.text : '';
+          const text = prev + e.key.toLowerCase();
+          typeaheadRef.current = { text, at: now };
+          const found = options.findIndex(
+            (o) => !o.disabled && o.label.toLowerCase().startsWith(text),
+          );
+          if (found >= 0) setHighlight(found);
+        }
+      }
+    }
+  };
+
+  return (
+    <div ref={rootRef} className={['custom-select', ...rest].join(' ')}>
+      {name ? <input type="hidden" name={name} value={current} required={required} /> : null}
+      <button
+        ref={buttonRef}
+        type="button"
+        id={id}
+        title={title}
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open && highlight >= 0 ? `${listId}-${highlight}` : undefined}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledby}
+        className="form-select custom-select-button"
+        onClick={() => (open ? closeList() : openList())}
+        onKeyDown={handleKeyDown}
+        onBlur={onBlur as unknown as React.FocusEventHandler<HTMLButtonElement>}
+        onFocus={onFocus as unknown as React.FocusEventHandler<HTMLButtonElement>}
+      >
+        <span className="custom-select-label">{selected?.label ?? ''}</span>
+        <span aria-hidden="true" className={`custom-select-arrow${open ? ' is-open' : ''}`} />
+      </button>
+      {open && (
+        <ul
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-label={ariaLabel}
+          className={`custom-select-list${dropUp ? ' is-up' : ''}`}
+        >
+          {options.map((option, index) => {
+            const showGroup = option.group && option.group !== options[index - 1]?.group;
+            const isSelected = index === selectedIndex;
+            const isHighlighted = index === highlight;
+            return (
+              <li key={`${option.value}-${index}`} role="presentation">
+                {showGroup && <div className="custom-select-group" aria-hidden="true">{option.group}</div>}
+                <div
+                  id={`${listId}-${index}`}
+                  data-index={index}
+                  role="option"
+                  aria-selected={isSelected}
+                  aria-disabled={option.disabled || undefined}
+                  className={[
+                    'custom-select-option',
+                    isSelected ? 'is-selected' : '',
+                    isHighlighted ? 'is-highlighted' : '',
+                    option.disabled ? 'is-disabled' : '',
+                  ].filter(Boolean).join(' ')}
+                  onMouseEnter={() => { if (!option.disabled) setHighlight(index); }}
+                  onClick={() => choose(index)}
+                >
+                  <span className="custom-select-option-label">{option.label}</span>
+                  {isSelected && <span aria-hidden="true" className="custom-select-check">✓</span>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 // 教員側で共通の入力欄。見た目は index.css の .form-input で統一する
